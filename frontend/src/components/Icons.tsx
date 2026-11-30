@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 
-type IconProps = { size?: number };
+type IconProps = { size?: number; className?: string };
 
-function Svg({ size = 16, children }: IconProps & { children: ReactNode }) {
+function Svg({
+  size = 16,
+  className,
+  children,
+}: IconProps & { children: ReactNode }) {
   return (
     <svg
       width={size}
@@ -14,15 +18,21 @@ function Svg({ size = 16, children }: IconProps & { children: ReactNode }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      className={className}
     >
       {children}
     </svg>
   );
 }
 
-export const ArrowRight = (p: IconProps) => (
+export const Menu = (p: IconProps) => (
   <Svg {...p}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Svg>
+);
+export const Tutup = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
   </Svg>
 );
 export const Check = (p: IconProps) => (
@@ -41,22 +51,30 @@ export const Download = (p: IconProps) => (
     <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
   </Svg>
 );
-export const BookIcon = (p: IconProps) => (
+export const WhatsApp = (p: IconProps) => (
   <Svg {...p}>
-    <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z" />
-    <path d="M4 21V5" />
+    <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" />
   </Svg>
 );
-export const SchoolIcon = (p: IconProps) => (
+export const Sinkron = (p: IconProps) => (
   <Svg {...p}>
-    <path d="M3 21h18M5 21V8l7-5 7 5v13" />
-    <path d="M10 21v-6h4v6" />
+    <path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3M5 3v5h5M19 21v-5h-5" />
   </Svg>
 );
-export const UsersIcon = (p: IconProps) => (
+export const Foto = (p: IconProps) => (
   <Svg {...p}>
-    <circle cx="9" cy="8" r="3.5" />
-    <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
-    <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.4c2 .7 3.5 2.4 3.5 5.6" />
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <circle cx="8.5" cy="10" r="1.5" />
+    <path d="M21 16l-5-5-8 8" />
+  </Svg>
+);
+export const Putar = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5" />
+  </Svg>
+);
+export const Panah = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 9l6 6 6-6" />
   </Svg>
 );
