@@ -1,46 +1,66 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import Placeholder from "@/components/Placeholder";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import EditorFoto, { POSISI_AWAL, gayaFoto, type PosisiFoto } from "./EditorFoto";
+import {
+  bacaFoto,
+  MAKS_MB,
+  POSISI_AWAL,
+  potongFoto,
+  TIPE_FOTO,
+} from "@/services/foto";
+import { pesanGalat, type FotoKonten, type PosisiFoto } from "@/services/tipe";
+import EditorFoto from "./EditorFoto";
 
-const MAKS_MB = 5;
-const TIPE = ["image/jpeg", "image/png", "image/webp"];
-
+/** Memilih, mengatur posisi, dan menghapus foto. Tersimpan saat form disimpan. */
 export default function UnggahFoto({
   label,
   rasio,
   placeholder,
+  foto,
+  onUbah,
 }: {
   label: string;
   rasio: number;
   placeholder: string;
+  foto: FotoKonten | null;
+  onUbah: (foto: FotoKonten | null) => void;
 }) {
-  const [url, setUrl] = useState<string | null>(null);
   const [galat, setGalat] = useState("");
-  const [posisi, setPosisi] = useState<PosisiFoto>(POSISI_AWAL);
-  const [edit, setEdit] = useState(false);
+  const [memuat, setMemuat] = useState(false);
+  const [edit, setEdit] = useState<{ src: string; posisi: PosisiFoto } | null>(
+    null,
+  );
 
-  // Bebaskan memori pratinjau saat foto diganti atau form ditutup.
-  useEffect(() => {
-    if (!url) return;
-    return () => URL.revokeObjectURL(url);
-  }, [url]);
-
-  function pilih(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  async function pilih(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    if (!TIPE.includes(file.type) || file.size > MAKS_MB * 1024 * 1024) {
-      setGalat(`Pilih foto JPG, PNG, atau WebP maksimal ${MAKS_MB} MB.`);
-      e.target.value = "";
-      return;
-    }
     setGalat("");
-    setUrl(URL.createObjectURL(file));
-    setPosisi(POSISI_AWAL);
-    setEdit(true);
+    setMemuat(true);
+    try {
+      setEdit({ src: await bacaFoto(file), posisi: POSISI_AWAL });
+    } catch (err) {
+      setGalat(pesanGalat(err));
+    } finally {
+      setMemuat(false);
+      input.value = ""; // supaya file yang sama bisa dipilih lagi
+    }
+  }
+
+  async function pakai(asli: string, posisi: PosisiFoto) {
+    setEdit(null);
+    setGalat("");
+    setMemuat(true);
+    try {
+      onUbah({ src: await potongFoto(asli, posisi, rasio), asli, posisi });
+    } catch (err) {
+      setGalat(pesanGalat(err));
+    } finally {
+      setMemuat(false);
+    }
   }
 
   return (
@@ -55,48 +75,61 @@ export default function UnggahFoto({
           className="w-full overflow-hidden rounded-xl border border-line bg-mist"
           style={{ aspectRatio: rasio, maxWidth: rasio < 1 ? 220 : 384 }}
         >
-          {url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- pratinjau file lokal (blob)
-            <img
-              src={url}
-              alt="Pratinjau foto"
-              className="size-full object-cover"
-              style={gayaFoto(posisi)}
-            />
-          ) : (
-            <Placeholder label={placeholder} className="size-full" />
-          )}
+          <Placeholder
+            label={foto ? "Pratinjau foto" : placeholder}
+            src={foto?.src}
+            className="size-full"
+          />
         </div>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
-            disabled={!url}
-            title={url ? undefined : "Pilih foto dulu"}
-            onClick={() => setEdit(true)}
+            disabled={!foto || memuat}
+            title={foto ? undefined : "Pilih foto dulu"}
+            onClick={() =>
+              foto &&
+              setEdit({
+                src: foto.asli ?? foto.src,
+                posisi: (foto.asli && foto.posisi) || POSISI_AWAL,
+              })
+            }
           >
             ✎ Atur posisi & ukuran
           </Button>
+          {foto && (
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={memuat}
+              onClick={() => onUbah(null)}
+            >
+              Hapus foto
+            </Button>
+          )}
+          {memuat && (
+            <span role="status" className="self-center text-[13px] text-muted">
+              Memproses foto…
+            </span>
+          )}
         </div>
         <input
           id="konten-foto"
           type="file"
-          accept={TIPE.join(",")}
+          accept={TIPE_FOTO.join(",")}
+          disabled={memuat}
           onChange={pilih}
           className="block w-full cursor-pointer rounded-xl border-[1.5px] border-dashed border-[#9FB3A8] bg-[#FAFCFA] p-3 text-sm file:mr-3 file:cursor-pointer file:rounded-lg file:bg-mint file:px-3 file:py-1.5 file:text-[13px] file:font-semibold file:text-brand"
         />
       </div>
 
-      {edit && url && (
+      {edit && (
         <EditorFoto
-          url={url}
+          url={edit.src}
           rasio={rasio}
-          awal={posisi}
-          onTutup={() => setEdit(false)}
-          onSimpan={(p) => {
-            setPosisi(p);
-            setEdit(false);
-          }}
+          awal={edit.posisi}
+          onTutup={() => setEdit(null)}
+          onSimpan={(p) => pakai(edit.src, p)}
         />
       )}
     </Field>

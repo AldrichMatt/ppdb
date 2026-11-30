@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { catatLog } from "@/services/data";
 
 // SEMENTARA: belum ada pemeriksaan akun. Isian apa pun langsung masuk ke panel.
 // Ganti kirim() dengan pemanggilan API login saat backend siap.
@@ -20,6 +21,7 @@ export default function LoginForm() {
     setGalat(salah);
     if (!salah.user && !salah.sandi) {
       e.currentTarget.reset();
+      void catatLog("Login", "Masuk ke panel admin (mode demo)");
       router.push("/admin");
     }
   }

@@ -4,8 +4,13 @@ import { useState } from "react";
 import { AdminJudul, Panel } from "@/components/AdminUi";
 import StatusBadge from "@/components/StatusBadge";
 import { Button } from "@/components/ui/Button";
-import { pesanMasuk, type StatusPesan } from "@/data/admin";
+import { Konfirmasi } from "@/components/ui/Dialog";
+import { useToast } from "@/components/ui/Toast";
+import { useAksi } from "@/components/ui/useAksi";
 import { cn } from "@/lib/cn";
+import { catatLog, koleksiPesan } from "@/services/data";
+import { useKoleksi } from "@/services/koleksi";
+import type { StatusPesan } from "@/services/tipe";
 
 const daftarFilter = [
   "Semua",
@@ -15,16 +20,33 @@ const daftarFilter = [
 ] as const;
 
 export default function PesanMasuk() {
-  const [pesan, setPesan] = useState(pesanMasuk);
+  const toast = useToast();
+  const { sibuk, jalankan } = useAksi();
+  const { data: pesan, memuat } = useKoleksi(koleksiPesan);
+  const [hapus, setHapus] = useState(false);
   const [filter, setFilter] =
     useState<(typeof daftarFilter)[number]>("Semua");
-  const [idPilih, setIdPilih] = useState(pesanMasuk[0].id);
+  const [idPilih, setIdPilih] = useState<string | null>(null);
 
   const tampil = pesan.filter((p) => filter === "Semua" || p.status === filter);
   const dipilih = tampil.find((p) => p.id === idPilih) ?? tampil[0];
   const belum = pesan.filter((p) => p.status === "Belum dibaca").length;
-  const tandai = (status: StatusPesan) =>
-    setPesan(pesan.map((p) => (p === dipilih ? { ...p, status } : p)));
+
+  function tandai(status: StatusPesan) {
+    if (!dipilih) return;
+    setIdPilih(dipilih.id);
+    void jalankan(() => koleksiPesan.simpan({ ...dipilih, status }));
+  }
+
+  async function hapusPesan() {
+    if (!dipilih) return;
+    const berhasil = await jalankan(async () => {
+      await koleksiPesan.hapus(dipilih.id);
+      await catatLog("Hapus pesan", `Pesan dari ${dipilih.nama}`);
+    });
+    setHapus(false);
+    if (berhasil) toast("Pesan dihapus.");
+  }
 
   return (
     <>
@@ -53,7 +75,12 @@ export default function PesanMasuk() {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-start gap-4.5">
+      <div
+        className={cn(
+          "flex flex-wrap items-start gap-4.5",
+          memuat && "invisible",
+        )}
+      >
         <section className="min-w-0 flex-[1_1_360px] rounded-2xl border border-line bg-white p-2">
           {tampil.map((p) => (
             <button
@@ -76,17 +103,15 @@ export default function PesanMasuk() {
                   {p.status === "Belum dibaca" && (
                     <span className="size-2 rounded-full bg-info" />
                   )}
-                  [Nama pengirim]
+                  {p.nama}
                 </span>
                 <span className="text-[13px] text-muted">{p.waktu}</span>
               </span>
-              <span className="text-[13px] text-muted">
-                [Cuplikan pesan dari formulir kontak]
-              </span>
+              <span className="line-clamp-1 text-[13px] text-muted">{p.isi}</span>
               <StatusBadge label={p.status} />
             </button>
           ))}
-          {tampil.length === 0 && (
+          {tampil.length === 0 && !memuat && (
             <p className="px-3 py-8 text-center text-sm text-muted">
               Tidak ada pesan dengan status ini.
             </p>
@@ -97,43 +122,63 @@ export default function PesanMasuk() {
           <Panel className="flex min-w-0 flex-[2_1_420px] flex-col gap-4 max-sm:basis-full">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-[17px] text-brand-dark">[Nama pengirim]</h2>
+                <h2 className="text-[17px] text-brand-dark">{dipilih.nama}</h2>
                 <p className="text-[13px] text-muted">
-                  Dikirim dari formulir kontak · [tanggal, jam]
+                  Dikirim dari formulir kontak · {dipilih.waktu}
                 </p>
               </div>
               <StatusBadge label={dipilih.status} />
             </div>
             <div className="text-sm">
               <div className="text-[13px] text-muted">Nomor WhatsApp</div>
-              <div className="font-semibold text-brand-dark">08xxxxxxxxxx</div>
+              <div className="font-semibold text-brand-dark">{dipilih.wa}</div>
             </div>
             <div className="text-sm">
               <div className="text-[13px] text-muted">Pesan</div>
-              <p className="leading-relaxed">
-                [Isi pesan lengkap dari pengunjung]
+              <p className="leading-relaxed whitespace-pre-line">
+                {dipilih.isi}
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5 border-t border-line-soft pt-4">
               <Button
                 variant="outline"
                 size="sm"
-                disabled={dipilih.status !== "Belum dibaca"}
+                disabled={sibuk || dipilih.status !== "Belum dibaca"}
                 onClick={() => tandai("Sudah dibaca")}
               >
                 Tandai sudah dibaca
               </Button>
               <Button
                 size="sm"
-                disabled={dipilih.status === "Sudah ditindaklanjuti"}
+                disabled={sibuk || dipilih.status === "Sudah ditindaklanjuti"}
                 onClick={() => tandai("Sudah ditindaklanjuti")}
               >
                 Tandai sudah ditindaklanjuti
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={sibuk}
+                onClick={() => setHapus(true)}
+              >
+                Hapus
               </Button>
             </div>
           </Panel>
         )}
       </div>
+
+      {hapus && dipilih && (
+        <Konfirmasi
+          judul="Hapus pesan ini?"
+          ya="Hapus permanen"
+          sibuk={sibuk}
+          onYa={hapusPesan}
+          onBatal={() => setHapus(false)}
+        >
+          Pesan dari {dipilih.nama} akan dihapus permanen.
+        </Konfirmasi>
+      )}
     </>
   );
 }

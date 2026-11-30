@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Muat from "@/components/Muat";
 import Placeholder from "@/components/Placeholder";
 import { Card } from "@/components/ui/Card";
 import { TabPanel, Tabs } from "@/components/ui/Tabs";
-import { agenda, berita, galeri, prestasi } from "@/data/konten";
 import { cn } from "@/lib/cn";
+import { tanggalKotak, tanggalPanjang, tanggalWib } from "@/lib/format";
+import { useKontenTerbit } from "@/services/konten";
+import type { Konten } from "@/services/tipe";
+import DialogBaca from "./DialogBaca";
 import { LabelKategori } from "./LabelKategori";
 
 const tabs = [
@@ -39,38 +43,56 @@ export default function BeritaTabs() {
 
 const PER_HALAMAN = 9;
 
+const ketBerita = (b: Konten) =>
+  `${tanggalPanjang(tanggalWib(b.terbitPada ?? b.diubah))} · oleh ${b.penulis}`;
+
 function DaftarBerita() {
-  const [halaman, setHalaman] = useState(1);
-  const jumlah = Math.max(1, Math.ceil(berita.length / PER_HALAMAN));
-  const tampil = berita.slice(
-    (halaman - 1) * PER_HALAMAN,
-    halaman * PER_HALAMAN,
-  );
+  const { data, ...keadaan } = useKontenTerbit("berita");
+  const [pilihan, setPilihan] = useState(1);
+  const [baca, setBaca] = useState<Konten | null>(null);
+  const jumlah = Math.max(1, Math.ceil(data.length / PER_HALAMAN));
+  // Halaman terakhir bisa hilang setelah berita dihapus.
+  const halaman = Math.min(pilihan, jumlah);
+  const tampil = data.slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN);
 
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {tampil.map((b) => (
-          <article
-            key={b.id}
-            className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white"
-          >
-            <Placeholder label="[Foto sampul]" className="h-[180px] w-full" />
-            <div className="flex flex-col gap-2 px-5 py-4.5">
-              <LabelKategori>{b.kategori}</LabelKategori>
-              <h2 className="text-lg leading-snug text-brand-dark">
-                {b.judul}
-              </h2>
-              <span className="text-[13px] text-muted">
-                {b.tanggal} · oleh {b.penulis}
-              </span>
-            </div>
-          </article>
-        ))}
-      </div>
+      <Muat {...keadaan} data={tampil} kosong="Belum ada berita.">
+        {(berita) => (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {berita.map((b) => (
+              <article
+                key={b.id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white"
+              >
+                <Placeholder
+                  label={b.foto ? b.judul : "[Foto sampul]"}
+                  src={b.foto?.src}
+                  className="h-[180px] w-full shrink-0"
+                />
+                <div className="flex flex-1 flex-col gap-2 px-5 pt-4.5 pb-2.5">
+                  <LabelKategori>{b.tambahan}</LabelKategori>
+                  <h2 className="text-lg leading-snug wrap-anywhere text-brand-dark">
+                    {b.judul}
+                  </h2>
+                  <span className="text-[13px] text-muted">{ketBerita(b)}</span>
+                  <button
+                    type="button"
+                    aria-label={`Baca selengkapnya: ${b.judul}`}
+                    onClick={() => setBaca(b)}
+                    className="mt-auto min-h-11 self-start text-[15px] font-semibold text-brand hover:text-brand-dark"
+                  >
+                    Baca selengkapnya
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </Muat>
       <nav
         aria-label="Halaman berita"
-        className="mt-8 flex justify-center gap-2"
+        className="mt-8 flex flex-wrap justify-center gap-2"
       >
         {Array.from({ length: jumlah }, (_, i) => i + 1).map((n) => (
           <button
@@ -78,7 +100,7 @@ function DaftarBerita() {
             type="button"
             aria-label={`Halaman ${n}`}
             aria-current={n === halaman ? "page" : undefined}
-            onClick={() => setHalaman(n)}
+            onClick={() => setPilihan(n)}
             className={cn(
               "min-h-11 min-w-11 rounded-lg border text-sm font-semibold",
               n === halaman
@@ -90,72 +112,121 @@ function DaftarBerita() {
           </button>
         ))}
       </nav>
+      {baca && (
+        <DialogBaca
+          konten={baca}
+          ket={ketBerita(baca)}
+          onTutup={() => setBaca(null)}
+        />
+      )}
     </>
   );
 }
 
 function DaftarGaleri() {
+  const keadaan = useKontenTerbit("galeri");
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {galeri.map((g) => (
-        <article
-          key={g.id}
-          className="overflow-hidden rounded-2xl border border-line bg-white"
-        >
-          <Placeholder label="[Foto galeri]" className="aspect-[4/3] w-full" />
-          <div className="px-5 py-4">
-            <h2 className="text-[17px] leading-snug text-brand-dark">
-              {g.judul}
-            </h2>
-            <span className="text-[13px] text-muted">{g.keterangan}</span>
-          </div>
-        </article>
-      ))}
-    </div>
+    <Muat {...keadaan} kosong="Belum ada galeri.">
+      {(galeri) => (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {galeri.map((g) => (
+            <article
+              key={g.id}
+              className="overflow-hidden rounded-2xl border border-line bg-white"
+            >
+              <Placeholder
+                label={g.foto ? g.judul : "[Foto galeri]"}
+                src={g.foto?.src}
+                className="aspect-[4/3] w-full"
+              />
+              <div className="px-5 py-4">
+                <h2 className="text-[17px] leading-snug wrap-anywhere text-brand-dark">
+                  {g.judul}
+                </h2>
+                <span className="text-[13px] text-muted">
+                  {g.tambahan
+                    ? tanggalPanjang(g.tambahan)
+                    : "[Tanggal kegiatan]"}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </Muat>
   );
 }
 
 function DaftarAgenda() {
+  const keadaan = useKontenTerbit("agenda");
   return (
-    <ul className="flex flex-col gap-3">
-      {agenda.map((a) => (
-        <li key={a.id}>
-          <Card className="flex items-center gap-4 p-4 md:gap-5 md:p-5">
-            <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-mint text-brand-dark">
-              <b className="text-lg leading-tight">[Tgl]</b>
-              <span className="text-xs text-muted">[Bulan]</span>
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-[17px] leading-snug text-brand-dark">
-                {a.judul}
-              </h2>
-              <span className="text-sm text-muted">{a.tempat}</span>
-            </div>
-          </Card>
-        </li>
-      ))}
-    </ul>
+    <Muat {...keadaan} kosong="Belum ada agenda.">
+      {(agenda) => (
+        <ul className="flex flex-col gap-3">
+          {agenda.map((a) => {
+            const t = tanggalKotak(a.tambahan);
+            return (
+              <li key={a.id}>
+                <Card className="flex items-center gap-4 p-4 md:gap-5 md:p-5">
+                  <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-mint text-brand-dark">
+                    <b className="text-lg leading-tight">
+                      {t?.tanggal ?? "[Tgl]"}
+                    </b>
+                    <span className="text-xs text-muted">
+                      {t ? `${t.bulan} ${t.tahun}` : "[Bulan]"}
+                    </span>
+                  </span>
+                  <div className="min-w-0 wrap-anywhere">
+                    <h2 className="text-[17px] leading-snug text-brand-dark">
+                      {a.judul}
+                    </h2>
+                    <span className="text-sm whitespace-pre-line text-muted">
+                      {a.isi}
+                    </span>
+                  </div>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Muat>
   );
 }
 
 function DaftarPrestasi() {
+  const keadaan = useKontenTerbit("prestasi");
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {prestasi.map((p) => (
-        <article
-          key={p.id}
-          className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white"
-        >
-          <Placeholder label="[Foto prestasi]" className="h-[180px] w-full" />
-          <div className="flex flex-col gap-2 px-5 py-4.5">
-            <span className="self-start rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn">
-              {p.tingkat}
-            </span>
-            <h2 className="text-lg leading-snug text-brand-dark">{p.judul}</h2>
-            <span className="text-[13px] text-muted">{p.siswa}</span>
-          </div>
-        </article>
-      ))}
-    </div>
+    <Muat {...keadaan} kosong="Belum ada prestasi.">
+      {(prestasi) => (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {prestasi.map((p) => (
+            <article
+              key={p.id}
+              className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white"
+            >
+              <Placeholder
+                label={p.foto ? p.judul : "[Foto prestasi]"}
+                src={p.foto?.src}
+                className="h-[180px] w-full shrink-0"
+              />
+              <div className="flex flex-col gap-2 px-5 py-4.5 wrap-anywhere">
+                {p.tambahan && (
+                  <span className="self-start rounded-full bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn">
+                    {p.tambahan}
+                  </span>
+                )}
+                <h2 className="text-lg leading-snug text-brand-dark">
+                  {p.judul}
+                </h2>
+                <span className="text-[13px] whitespace-pre-line text-muted">
+                  {p.isi}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </Muat>
   );
 }

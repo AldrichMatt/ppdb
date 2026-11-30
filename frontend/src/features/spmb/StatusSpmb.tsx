@@ -2,8 +2,9 @@
 
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { cn } from "@/lib/cn";
 import { tanggalPanjang } from "@/lib/format";
-import { usePeriodeSpmb, useSpmbDibuka } from "@/lib/pengaturan-spmb";
+import { usePengaturanSpmb, useSpmbDibuka } from "@/services/spmb";
 
 // Bagian halaman publik yang berubah mengikuti status SPMB (dibuka/ditutup).
 
@@ -25,9 +26,14 @@ export function TombolDaftar({
 /** Kartu "Status periode" di bagian atas halaman Info SPMB. */
 export function KartuPeriode() {
   const dibuka = useSpmbDibuka();
-  const p = usePeriodeSpmb();
+  const { pengaturan: p, memuat } = usePengaturanSpmb();
   return (
-    <Card className="flex flex-[0_1_340px] flex-col gap-2.5 p-6 max-sm:basis-full">
+    <Card
+      className={cn(
+        "flex flex-[0_1_340px] flex-col gap-2.5 p-6 max-sm:basis-full",
+        memuat && "*:invisible",
+      )}
+    >
       <div className="text-[13px] font-bold text-muted">STATUS PERIODE</div>
       <div
         className={`text-[22px] font-bold ${dibuka ? "text-ok" : "text-danger"}`}
@@ -46,10 +52,10 @@ export function KartuPeriode() {
 /** Kotak emas di bagian bawah Beranda. */
 export function AjakanBeranda() {
   const dibuka = useSpmbDibuka();
-  const p = usePeriodeSpmb();
+  const { pengaturan: p, memuat } = usePengaturanSpmb();
   return (
     <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-gold p-8 md:p-11">
-      <div className="flex-[1_1_480px]">
+      <div className={cn("flex-[1_1_480px]", memuat && "invisible")}>
         <h2 className="font-serif text-2xl text-brand-dark md:text-[32px] md:leading-tight">
           Pra-pendaftaran SPMB dibuka setiap Juli–September
         </h2>
@@ -75,10 +81,10 @@ export function AjakanBeranda() {
 /** Kotak emas di bagian bawah halaman Info SPMB. */
 export function AjakanSpmb() {
   const dibuka = useSpmbDibuka();
-  const p = usePeriodeSpmb();
+  const { pengaturan: p, memuat } = usePengaturanSpmb();
   return (
     <div className="flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-gold p-8 md:p-10">
-      <div className="flex-[1_1_460px]">
+      <div className={cn("flex-[1_1_460px]", memuat && "invisible")}>
         <h2 className="font-serif text-[28px] leading-tight text-brand-dark">
           {dibuka ? "Pendaftaran sudah dibuka" : "Pendaftaran belum dibuka"}
         </h2>
