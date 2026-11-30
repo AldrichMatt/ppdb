@@ -1,78 +1,83 @@
 import Link from "next/link";
+import { sekolah } from "@/data/sekolah";
 
-const cols = [
-  {
-    title: "Jelajahi",
-    links: [
-      { label: "Profil sekolah", href: "/profil" },
-      { label: "Guru", href: "/profil#guru" },
-      { label: "Program", href: "/profil#program" },
-      { label: "Fasilitas", href: "/profil#fasilitas" },
-    ],
-  },
-  {
-    title: "Informasi",
-    links: [
-      { label: "Berita", href: "/berita" },
-      { label: "Galeri", href: "/berita" },
-      { label: "Agenda", href: "/berita" },
-      { label: "Prestasi dan arsip", href: "/berita" },
-    ],
-  },
-  {
-    title: "PPDB",
-    links: [
-      { label: "Info dan biaya", href: "/ppdb" },
-      { label: "Daftar online", href: "/ppdb/daftar" },
-      { label: "Cek status", href: "/ppdb/status" },
-      { label: "FAQ", href: "/kontak#faq" },
-    ],
-  },
+const tautan = [
+  { href: "/profil", label: "Profil" },
+  { href: "/ppdb", label: "SPMB" },
+  { href: "/faq", label: "FAQ & Kontak" },
 ];
 
 export default function Footer() {
   return (
-    <footer className="footer">
-      <div className="container">
-        <div className="footer-grid">
-          <div>
-            <div className="brand">
-              <span className="brand-logo">A</span>
-              <strong>SDIT Al-Hidayah</strong>
-            </div>
-            <p>Sekolah Dasar Islam Terpadu Logam, Bandung.</p>
+    <footer className="mt-20 border-t-4 border-gold bg-brand-dark text-sage">
+      <div className="mx-auto grid max-w-[1200px] gap-8 px-4 pt-14 pb-10 sm:grid-cols-2 md:px-8 lg:grid-cols-3">
+        <div>
+          <div className="font-serif text-xl font-bold text-white">
+            {sekolah.nama}
           </div>
-          {cols.map((c) => (
-            <div key={c.title}>
-              <h4>{c.title}</h4>
-              {c.links.map((l) => (
-                <Link key={l.label} href={l.href}>
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          ))}
-          <div>
-            <h4>Kontak</h4>
-            <div className="footer-address">
-              [Alamat sekolah]
-              <br />
-              Bandung, Jawa Barat
-            </div>
-            <a href="https://wa.me/">WhatsApp [nomor sekolah]</a>
-            <div className="socials">
-              <span>Instagram</span>
-              <span>YouTube</span>
-              <span>TikTok</span>
-            </div>
-          </div>
+          <p className="mt-1 max-w-xs text-sm leading-7">
+            {sekolah.alamat}
+            <br />
+            <a
+              href={sekolah.maps}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-gold hover:text-white"
+            >
+              Lihat di Google Maps →
+            </a>
+          </p>
         </div>
-        <div className="footer-bottom">
-          <span>© 2026 SDIT Al-Hidayah Logam Bandung</span>
-          <span>
-            Data pribadi dikelola sesuai UU No. 27 Tahun 2022 tentang
-            Pelindungan Data Pribadi
+
+        <div>
+          <div className="font-bold text-white">Kontak</div>
+          <p className="text-sm leading-8">
+            WhatsApp Humas SPMB:{" "}
+            <a
+              href={sekolah.waHumasLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sage underline-offset-2 hover:text-white hover:underline"
+            >
+              {sekolah.waHumas}
+            </a>
+            <br />
+            Jam layanan: {sekolah.jamLayanan}
+          </p>
+          <span className="flex flex-col items-start text-sm leading-8">
+            {sekolah.sosial.map((s) => (
+              <a
+                key={s.nama}
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sage underline-offset-2 hover:text-white hover:underline"
+              >
+                {s.nama}: {s.akun}
+                <span className="sr-only"> (buka di tab baru)</span>
+              </a>
+            ))}
           </span>
+        </div>
+
+        <div>
+          <div className="font-bold text-white">Tautan</div>
+          <p className="flex flex-col items-start text-sm leading-8">
+            {tautan.map((t) => (
+              <Link
+                key={t.href}
+                href={t.href}
+                className="text-sage underline-offset-2 hover:text-white hover:underline"
+              >
+                {t.label}
+              </Link>
+            ))}
+          </p>
+        </div>
+      </div>
+      <div className="mx-auto max-w-[1200px] px-4 md:px-8">
+        <div className="border-t border-brand-line pt-4 pb-6 text-[13px]">
+          © 2026 {sekolah.namaLengkap}
         </div>
       </div>
     </footer>

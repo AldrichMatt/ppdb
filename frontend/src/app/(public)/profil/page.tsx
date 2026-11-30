@@ -1,122 +1,90 @@
-import PageHeader from "@/components/PageHeader";
+import type { Metadata } from "next";
 import Placeholder from "@/components/Placeholder";
+import SectionTitle, { Eyebrow } from "@/components/SectionTitle";
+import { ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { fasilitas, sejarah, visi } from "@/data/profil";
+import DaftarGuru from "@/features/profil/DaftarGuru";
+import MisiCard from "@/features/profil/MisiCard";
+import ProgramTabs from "@/features/profil/ProgramTabs";
 
-const toc = [
-  { label: "Tentang sekolah", id: "tentang" },
-  { label: "Visi dan misi", id: "visi" },
-  { label: "Guru", id: "guru" },
-  { label: "Program", id: "program" },
-  { label: "Fasilitas", id: "fasilitas" },
-];
-const six = [0, 1, 2, 3, 4, 5];
+export const metadata: Metadata = { title: "Profil sekolah" };
 
 export default function ProfilPage() {
   return (
     <>
-      <PageHeader
-        crumbs={[{ label: "Beranda", href: "/" }, { label: "Profil" }]}
-        title="Profil sekolah"
-        desc="Visi misi, guru, program, ekstrakurikuler, dan fasilitas SDIT Al-Hidayah Logam Bandung."
-      />
-      <section className="section">
-        <div className="container toc-layout">
-          <nav aria-label="Daftar bagian" className="toc">
-            {toc.map((t, i) => (
-              <a
-                key={t.id}
-                href={`#${t.id}`}
-                className={i === 0 ? "active" : ""}
-              >
-                {t.label}
-              </a>
-            ))}
-          </nav>
-
-          <div>
-            <div id="tentang" className="block">
-              <h2>Tentang sekolah</h2>
-              <p>
-                SDIT Al-Hidayah Logam Bandung adalah Sekolah Dasar Islam Terpadu
-                dengan 12 rombongan belajar, kelas 1 sampai 6, masing-masing dua
-                rombel, dengan sekitar 240 siswa. [Sejarah dan latar belakang
-                sekolah dari pihak sekolah]
-              </p>
-              <Placeholder label="Foto gedung sekolah" className="ph-16x9" />
-            </div>
-
-            <div id="visi" className="block">
-              <h2>Visi dan misi</h2>
-              <div className="grid-2">
-                <div className="card">
-                  <div className="program-no">Visi</div>
-                  <p style={{ marginTop: 8 }}>[Pernyataan visi sekolah]</p>
-                </div>
-                <div className="card">
-                  <div className="program-no">Misi</div>
-                  <ol className="mission-list">
-                    <li>[Poin misi 1]</li>
-                    <li>[Poin misi 2]</li>
-                    <li>[Poin misi 3]</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-
-            <div id="guru" className="block">
-              <h2>Guru dan tenaga pendidik</h2>
-              <div className="grid-3">
-                {six.map((i) => (
-                  <div key={i} className="person">
-                    <Placeholder label="" className="ph-avatar" />
-                    <div>
-                      <div className="person-name">[Nama guru]</div>
-                      <div className="person-role">
-                        [Jabatan / mata pelajaran]
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div id="program" className="block">
-              <h2>Program dan ekstrakurikuler</h2>
-              <div className="grid-3" style={{ marginBottom: 24 }}>
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className="card stack-sm">
-                    <div className="program-no">Program {n}</div>
-                    <h3>[Nama program]</h3>
-                    <p className="muted small">[Deskripsi singkat program]</p>
-                  </div>
-                ))}
-              </div>
-              <div className="card">
-                <div className="card-title" style={{ marginBottom: 12 }}>
-                  Ekstrakurikuler
-                </div>
-                <div className="chips">
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <span key={n} className="chip">
-                      [Ekskul {n}]
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div id="fasilitas" className="block">
-              <h2>Fasilitas</h2>
-              <div className="grid-3">
-                {six.map((i) => (
-                  <div key={i} className="stack-sm">
-                    <Placeholder label="Foto fasilitas" className="ph-4x3" />
-                    <div style={{ fontWeight: 500 }}>[Nama fasilitas]</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+      <section className="border-b border-line bg-[#EEF4F0]">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-14 md:px-8">
+          <Eyebrow>Profil sekolah</Eyebrow>
+          <h1 className="font-serif text-4xl text-brand-dark md:text-[44px] md:leading-tight">
+            Mengenal SDIT Al-Hidayah
+          </h1>
+          <p className="max-w-[720px] text-[17px] leading-relaxed whitespace-pre-line text-muted">
+            {sejarah}
+          </p>
         </div>
+      </section>
+
+      <section
+        id="visi-misi"
+        className="mx-auto grid max-w-[1200px] scroll-mt-24 gap-5 px-4 pt-16 md:grid-cols-2 md:px-8"
+      >
+        <div className="flex flex-col justify-center gap-4 rounded-2xl bg-brand-dark p-8 pola md:p-10">
+          <p className="text-[13px] font-bold tracking-[.12em] text-gold uppercase">
+            Visi
+          </p>
+          <p className="font-serif text-2xl leading-snug text-white md:text-[28px]">
+            “{visi}”
+          </p>
+        </div>
+        <MisiCard />
+      </section>
+
+      <section
+        id="guru"
+        className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8"
+      >
+        <SectionTitle eyebrow="Guru & tenaga kependidikan">
+          Pendidik kami
+        </SectionTitle>
+        <DaftarGuru />
+      </section>
+
+      <section
+        id="program"
+        className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8"
+      >
+        <SectionTitle eyebrow="Program">Program & ekstrakurikuler</SectionTitle>
+        <ProgramTabs />
+      </section>
+
+      <section
+        id="fasilitas"
+        className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8"
+      >
+        <SectionTitle eyebrow="Fasilitas">Sarana belajar</SectionTitle>
+        <div className="mt-7 grid gap-4.5 sm:grid-cols-2 lg:grid-cols-4">
+          {fasilitas.map((f) => (
+            <Card key={f}>
+              <Placeholder label={`[Foto ${f}]`} className="h-[170px] w-full" />
+              <div className="p-4 font-bold text-brand-dark">[{f}]</div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1200px] px-4 pt-20 md:px-8">
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-8">
+          <div>
+            <h2 className="text-[22px] text-brand-dark">
+              Tertarik mendaftarkan putra-putri Anda?
+            </h2>
+            <p className="mt-1.5 text-muted">
+              Baca syarat, tahapan, dan rincian biaya SPMB.
+            </p>
+          </div>
+          <ButtonLink href="/ppdb">Info SPMB</ButtonLink>
+        </Card>
       </section>
     </>
   );

@@ -1,5 +1,5 @@
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
 
 export default function PublicLayout({
   children,
@@ -7,10 +7,12 @@ export default function PublicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <div className="flex min-h-screen flex-col bg-paper">
       <Navbar />
-      <main>{children}</main>
+      <main id="isi" className="flex-1 scroll-mt-24">
+        {children}
+      </main>
       <Footer />
-    </>
+    </div>
   );
 }
