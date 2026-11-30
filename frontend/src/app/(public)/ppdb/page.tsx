@@ -2,22 +2,16 @@ import type { Metadata } from "next";
 import SectionTitle from "@/components/SectionTitle";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { alur, skemaBayar, type TahapSpmb } from "@/data/spmb";
 import {
-  alur,
-  biaya,
-  periodeAwal,
-  skemaBayar,
-  syarat,
-  totalBiaya,
-  type TahapSpmb,
-} from "@/data/spmb";
+  DaftarBiaya,
+  DaftarSyarat,
+  Kuota,
+  TahunAjaran,
+} from "@/features/spmb/InfoSpmb";
 import { AjakanSpmb, KartuPeriode, TombolDaftar } from "@/features/spmb/StatusSpmb";
-import { cn } from "@/lib/cn";
-import { rupiah } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Info SPMB" };
-
-const tahunStrip = periodeAwal.tahunAjaran.replace("/", "–");
 
 export default function SpmbPage() {
   return (
@@ -29,7 +23,7 @@ export default function SpmbPage() {
               Sistem Penerimaan Murid Baru
             </p>
             <h1 className="font-serif text-4xl leading-tight text-white md:text-[46px]">
-              SPMB Tahun Ajaran {periodeAwal.tahunAjaran}
+              SPMB Tahun Ajaran <TahunAjaran />
             </h1>
             <p className="text-[15px] font-semibold tracking-wide text-gold">
               Cerdas · Berani · Bertanggung jawab
@@ -37,7 +31,7 @@ export default function SpmbPage() {
             <p className="text-[17px] leading-relaxed text-sage">
               Pra-pendaftaran online dibuka bulan Juli sampai September, lalu
               dilanjutkan verifikasi data di sekolah pada awal Oktober. Kuota
-              kelas 1 sebanyak {periodeAwal.kuota} siswa dan pembayaran
+              kelas 1 sebanyak <Kuota /> siswa dan pembayaran
               dilakukan langsung di sekolah.
             </p>
             <div className="mt-1.5 flex flex-wrap gap-3">
@@ -53,14 +47,7 @@ export default function SpmbPage() {
 
       <section className="mx-auto max-w-[1200px] px-4 pt-16 md:px-8">
         <SectionTitle eyebrow="Penting">Syarat calon siswa</SectionTitle>
-        <div className="mt-5.5 grid gap-4 md:grid-cols-3">
-          {syarat.map((s) => (
-            <Card key={s.judul} className="p-6 text-[15px] leading-relaxed">
-              <h3 className="font-bold text-brand-dark">{s.judul}</h3>
-              <p className="mt-1 text-muted">{s.isi}</p>
-            </Card>
-          ))}
-        </div>
+        <DaftarSyarat />
       </section>
 
       <section
@@ -68,7 +55,7 @@ export default function SpmbPage() {
         className="mx-auto max-w-[1200px] scroll-mt-10 px-4 pt-16 md:px-8"
       >
         <SectionTitle eyebrow="Tahapan & jadwal">
-          Alur SPMB {tahunStrip}
+          Alur SPMB <TahunAjaran strip />
         </SectionTitle>
         <ol className="mt-6 flex flex-col gap-4">
           {alur.map((t, i) => (
@@ -81,51 +68,10 @@ export default function SpmbPage() {
         id="biaya"
         className="mx-auto max-w-[1200px] scroll-mt-10 px-4 pt-16 md:px-8"
       >
-        <SectionTitle eyebrow="Pembiayaan">Biaya SPMB {tahunStrip}</SectionTitle>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {biaya.map((b) => (
-            <div
-              key={b.judul}
-              className={cn(
-                "flex flex-col rounded-2xl border p-6",
-                b.utama ? "border-brand/30 bg-mint" : "border-line bg-white",
-              )}
-            >
-              <h3 className="text-xs font-bold tracking-[.1em] text-brand uppercase">
-                {b.judul}
-              </h3>
-              <div className="mt-1.5 text-[28px] leading-tight font-bold text-brand-dark tabular-nums">
-                {rupiah(totalBiaya(b))}
-              </div>
-              <div className="mt-1 text-[13px] text-muted">{b.waktu}</div>
-              <dl className="mt-4 flex flex-col gap-2.5 border-t border-line pt-4">
-                {b.rincian.map((r) => (
-                  <div
-                    key={r.nama}
-                    className="flex items-baseline justify-between gap-3 text-sm"
-                  >
-                    <dt className="text-ink">
-                      {r.nama}
-                      {r.ket && (
-                        <span className="block text-xs text-muted">
-                          {r.ket}
-                        </span>
-                      )}
-                    </dt>
-                    <dd className="shrink-0 font-semibold tabular-nums">
-                      {rupiah(r.nilai)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {b.peringatan && (
-                <p className="mt-auto pt-4 text-xs font-semibold text-danger">
-                  {b.peringatan}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
+        <SectionTitle eyebrow="Pembiayaan">
+          Biaya SPMB <TahunAjaran strip />
+        </SectionTitle>
+        <DaftarBiaya />
 
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {skemaBayar.map((s) => (

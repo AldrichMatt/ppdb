@@ -1,6 +1,6 @@
 import { rupiah } from "@/lib/format";
 import { programSekolah } from "./profil";
-import { biaya, totalBiaya } from "./spmb";
+import { kartuBiaya, nominal, totalBiaya } from "./spmb";
 
 export type Faq = { tanya: string; teks?: string; poin?: string[] };
 
@@ -45,7 +45,7 @@ export const faq: Faq[] = [
   },
   {
     tanya: "Berapa rincian biaya masuk SDIT Al-Hidayah?",
-    poin: biaya.map((b) => {
+    poin: kartuBiaya(nominal).map((b) => {
       const isi = b.rincian
         .map((r) => `${r.nama} ${rupiah(r.nilai)}`)
         .join(", ");

@@ -6,20 +6,22 @@ import StatusBadge from "@/components/StatusBadge";
 import { gayaInput } from "@/components/ui/Field";
 import {
   jumlahStatus,
-  pendaftar,
   ttl,
   urutanStatus,
-  type Pendaftar,
   type StatusPendaftar,
-} from "@/data/admin";
-import { sesiTes } from "@/data/spmb";
+} from "@/data/pendaftar";
 import { cn } from "@/lib/cn";
-import { normalWa } from "@/lib/format";
-import { usePeriodeSpmb } from "@/lib/pengaturan-spmb";
+import { normalWa, tanggalPanjang } from "@/lib/format";
+import {
+  jumlahTerisi,
+  usePendaftar,
+  usePengaturanSpmb,
+  type PendaftarLengkap,
+} from "@/services/spmb";
 import { BukaSpreadsheet, TombolSinkron } from "./TombolSpreadsheet";
 import { useSpreadsheet } from "./useSpreadsheet";
 
-function cocok(p: Pendaftar, kata: string) {
+function cocok(p: PendaftarLengkap, kata: string) {
   if (!kata) return true;
   const k = kata.toLowerCase();
   const wa = normalWa(kata);
@@ -31,12 +33,14 @@ function cocok(p: Pendaftar, kata: string) {
 }
 
 export default function DataPendaftar() {
-  const { tahunAjaran, kuota } = usePeriodeSpmb();
+  const { pengaturan } = usePengaturanSpmb();
+  const { tahunAjaran, kuota } = pengaturan;
+  const pendaftar = usePendaftar();
   const { memuat, waktu, sinkronkan } = useSpreadsheet();
   const [status, setStatus] = useState<StatusPendaftar | "Semua">("Semua");
   const [kata, setKata] = useState("");
   const [usiaKurang, setUsiaKurang] = useState(false);
-  const [noPilih, setNoPilih] = useState(pendaftar[0].no);
+  const [noPilih, setNoPilih] = useState<string | null>(null);
 
   const tampil = pendaftar.filter(
     (p) =>
@@ -45,7 +49,7 @@ export default function DataPendaftar() {
       cocok(p, kata.trim()),
   );
   const dipilih = tampil.find((p) => p.no === noPilih) ?? tampil[0];
-  const diterima = jumlahStatus("Diterima");
+  const diterima = jumlahStatus(pendaftar, "Diterima");
 
   return (
     <>
@@ -83,8 +87,11 @@ export default function DataPendaftar() {
           />
         </div>
         <div className="text-[13px] text-muted">
-          {sesiTes
-            .map((s) => `${s.nama} ${s.terisi}/${s.kapasitas}`)
+          {pengaturan.sesi
+            .map(
+              (s) =>
+                `${s.nama} ${jumlahTerisi(pendaftar, s.id)}/${s.kapasitas}`,
+            )
             .join(" · ")}
         </div>
       </div>
@@ -107,7 +114,8 @@ export default function DataPendaftar() {
                 : "border-line bg-white text-ink hover:border-brand",
             )}
           >
-            {s} ({s === "Semua" ? pendaftar.length : jumlahStatus(s)})
+            {s} (
+            {s === "Semua" ? pendaftar.length : jumlahStatus(pendaftar, s)})
           </button>
         ))}
       </div>
@@ -193,7 +201,7 @@ export default function DataPendaftar() {
                           {p.usia}
                         </td>
                         <td className="px-3 py-3.5 whitespace-nowrap text-muted">
-                          {p.sesi ?? "-"}
+                          {p.sesi?.nama ?? "-"}
                         </td>
                         <td className="px-3 py-3.5">
                           <StatusBadge label={p.status} />
@@ -209,8 +217,8 @@ export default function DataPendaftar() {
             </p>
           )}
           <div className="px-3 pt-2.5 text-xs text-muted">
-            *Nomor pendaftaran dan usia (per tanggal acuan 30 Juli 2027) dibuat
-            otomatis oleh Apps Script di Spreadsheet.
+            *Nomor pendaftaran dan usia (per tanggal acuan{" "}
+            {tanggalPanjang(pengaturan.acuanUsia)}) dibuat otomatis oleh Apps Script di Spreadsheet.
           </div>
         </section>
 
@@ -220,14 +228,14 @@ export default function DataPendaftar() {
   );
 }
 
-function Rincian({ p, kuota }: { p: Pendaftar; kuota: number }) {
+function Rincian({ p, kuota }: { p: PendaftarLengkap; kuota: number }) {
   const isi = [
     ["TTL", ttl(p)],
     ["Usia acuan", p.usia],
     ["Asal TK/RA", p.asalTk],
     ["Ayah / Ibu", `${p.ayah} / ${p.ibu}`],
     ["WhatsApp", p.wa],
-    ["Sesi tes", p.sesi ?? "-"],
+    ["Sesi tes", p.sesi?.nama ?? "-"],
     ["Waktu daftar", p.waktuDaftar],
   ];
 

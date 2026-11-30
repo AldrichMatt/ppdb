@@ -1,34 +1,37 @@
 "use client";
 
 import {
-  useEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import { Putar } from "@/components/Icons";
 import { Button } from "@/components/ui/Button";
-
-// x dan y dalam persen lebar/tinggi bingkai, putar dalam derajat.
-export type PosisiFoto = { zoom: number; x: number; y: number; putar: number };
-
-export const POSISI_AWAL: PosisiFoto = { zoom: 1, x: 0, y: 0, putar: 0 };
-
-export const gayaFoto = (p: PosisiFoto): CSSProperties => ({
-  transform: `translate(${p.x}%, ${p.y}%) scale(${p.zoom}) rotate(${p.putar}deg)`,
-});
+import { Dialog } from "@/components/ui/Dialog";
+import { POSISI_AWAL, rapikanPosisi, ukuranFoto } from "@/services/foto";
+import type { PosisiFoto } from "@/services/tipe";
 
 const ZOOM_MAKS = 3;
-const jepit = (n: number, batas: number) =>
-  Math.max(-batas, Math.min(batas, n));
 
-/** Batasi geseran supaya foto tidak keluar dari bingkai terlalu jauh. */
-function rapikan(p: PosisiFoto): PosisiFoto {
-  const batas = 50 * p.zoom;
-  return { ...p, x: jepit(p.x, batas), y: jepit(p.y, batas) };
+/** Gaya foto di dalam bingkai; hitungannya sama dengan potongFoto(). */
+function gayaFoto(
+  p: PosisiFoto,
+  rasioFoto: number,
+  rasio: number,
+): CSSProperties {
+  const u = ukuranFoto(rasioFoto, rasio, p.putar);
+  return {
+    position: "absolute",
+    left: `${50 + p.x}%`,
+    top: `${50 + p.y}%`,
+    maxWidth: "none",
+    // Saat diputar 90°, lebar elemen menjadi tinggi yang terlihat.
+    width: `${u.tegak ? u.lebar : u.tinggi / rasio}%`,
+    height: `${u.tegak ? u.tinggi : u.lebar * rasio}%`,
+    transform: `translate(-50%, -50%) rotate(${p.putar}deg) scale(${p.zoom})`,
+  };
 }
 
 export default function EditorFoto({
@@ -45,17 +48,12 @@ export default function EditorFoto({
   onTutup: () => void;
 }) {
   const [p, setP] = useState(awal);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [rasioFoto, setRasioFoto] = useState<number | null>(null);
   const bingkai = useRef<HTMLDivElement>(null);
   const geser = useRef<{ x: number; y: number; mulai: PosisiFoto } | null>(
     null,
   );
-
-  useEffect(() => {
-    const d = dialog.current;
-    d?.showModal();
-    return () => d?.close();
-  }, []);
+  const rapikan = (n: PosisiFoto) => rapikanPosisi(n, rasioFoto ?? rasio, rasio);
 
   function mulaiGeser(e: PointerEvent) {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -88,109 +86,99 @@ export default function EditorFoto({
     setP((l) => rapikan({ ...l, x: l.x + a[0], y: l.y + a[1] }));
   }
 
-  return createPortal(
-    <dialog
-      ref={dialog}
-      aria-labelledby="judul-editor-foto"
-      onCancel={(e) => {
-        e.preventDefault();
-        onTutup();
-      }}
-      className="m-auto w-[min(560px,calc(100vw-32px))] rounded-2xl bg-white p-0 text-ink backdrop:bg-brand-dark/60"
+  return (
+    <Dialog
+      judul="Atur posisi & ukuran foto"
+      onTutup={onTutup}
+      className="max-w-[560px]"
     >
-      <div className="flex flex-col gap-4 p-5 md:p-6">
-        <div>
-          <h2
-            id="judul-editor-foto"
-            className="text-lg font-semibold text-brand-dark"
-          >
-            Atur posisi & ukuran foto
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            Geser foto, atur zoom, atau putar sampai pas di dalam bingkai.
-          </p>
-        </div>
+      <p className="-mt-3 text-[13px] text-muted">
+        Geser foto, atur zoom, atau putar sampai pas di dalam bingkai.
+      </p>
 
+      <div
+        ref={bingkai}
+        tabIndex={0}
+        role="application"
+        aria-label="Area geser foto. Gunakan tombol panah untuk menggeser."
+        onPointerDown={mulaiGeser}
+        onPointerMove={saatGeser}
+        onPointerUp={() => (geser.current = null)}
+        onPointerCancel={() => (geser.current = null)}
+        onKeyDown={tombolPanah}
+        className="relative mx-auto w-full cursor-grab touch-none overflow-hidden rounded-xl bg-line-soft select-none active:cursor-grabbing"
+        style={{ aspectRatio: rasio, maxWidth: `calc(50vh * ${rasio})` }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau file lokal */}
+        <img
+          src={url}
+          alt="Foto yang sedang diatur"
+          draggable={false}
+          onLoad={(e) =>
+            setRasioFoto(
+              e.currentTarget.naturalWidth / e.currentTarget.naturalHeight,
+            )
+          }
+          style={
+            rasioFoto
+              ? gayaFoto(p, rasioFoto, rasio)
+              : { position: "absolute", visibility: "hidden" }
+          }
+        />
         <div
-          ref={bingkai}
-          tabIndex={0}
-          role="application"
-          aria-label="Area geser foto. Gunakan tombol panah untuk menggeser."
-          onPointerDown={mulaiGeser}
-          onPointerMove={saatGeser}
-          onPointerUp={() => (geser.current = null)}
-          onPointerCancel={() => (geser.current = null)}
-          onKeyDown={tombolPanah}
-          className="relative mx-auto max-h-[50vh] w-full cursor-grab touch-none overflow-hidden rounded-xl bg-line-soft select-none active:cursor-grabbing"
-          style={{
-            aspectRatio: rasio,
-            maxWidth: rasio < 1 ? `calc(50vh * ${rasio})` : undefined,
-          }}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau file lokal (blob) */}
-          <img
-            src={url}
-            alt="Foto yang sedang diatur"
-            draggable={false}
-            className="size-full object-cover"
-            style={gayaFoto(p)}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
-          >
-            {Array.from({ length: 9 }, (_, i) => (
-              <span key={i} className="border border-white/25" />
-            ))}
-          </div>
-        </div>
-
-        <label className="flex items-center gap-3 text-sm font-semibold text-brand-dark">
-          Zoom
-          <input
-            type="range"
-            min={1}
-            max={ZOOM_MAKS}
-            step={0.01}
-            value={p.zoom}
-            onChange={(e) =>
-              setP(rapikan({ ...p, zoom: Number(e.target.value) }))
-            }
-            className="flex-1 accent-brand"
-          />
-          <span className="w-12 text-right text-[13px] font-semibold text-muted tabular-nums">
-            {Math.round(p.zoom * 100)}%
-          </span>
-        </label>
-
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-line-soft pt-4">
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setP({ ...p, putar: (p.putar + 90) % 360 })}
-            >
-              <Putar size={15} /> Putar 90°
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setP(POSISI_AWAL)}
-            >
-              Reset
-            </Button>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={onTutup}>
-              Batal
-            </Button>
-            <Button size="sm" onClick={() => onSimpan(p)}>
-              Pakai foto
-            </Button>
-          </div>
+          {Array.from({ length: 9 }, (_, i) => (
+            <span key={i} className="border border-white/25" />
+          ))}
         </div>
       </div>
-    </dialog>,
-    document.body,
+
+      <label className="flex items-center gap-3 text-sm font-semibold text-brand-dark">
+        Zoom
+        <input
+          type="range"
+          min={1}
+          max={ZOOM_MAKS}
+          step={0.01}
+          value={p.zoom}
+          onChange={(e) =>
+            setP(rapikan({ ...p, zoom: Number(e.target.value) }))
+          }
+          className="min-w-0 flex-1 accent-brand"
+        />
+        <span className="w-12 text-right text-[13px] font-semibold text-muted tabular-nums">
+          {Math.round(p.zoom * 100)}%
+        </span>
+      </label>
+
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-line-soft pt-4">
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setP(rapikan({ ...p, putar: (p.putar + 90) % 360 }))}
+          >
+            <Putar size={15} /> Putar 90°
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setP(POSISI_AWAL)}>
+            Reset
+          </Button>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={onTutup}>
+            Batal
+          </Button>
+          <Button
+            size="sm"
+            disabled={rasioFoto === null}
+            onClick={() => onSimpan(p)}
+          >
+            Pakai foto
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }

@@ -4,12 +4,22 @@ import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { AdminJudul, Bar, Panel } from "@/components/AdminUi";
 import { ButtonLink } from "@/components/ui/Button";
-import { jumlahStatus, pendaftar, urutanStatus } from "@/data/admin";
-import { arsip, berita } from "@/data/konten";
-import { sesiTes } from "@/data/spmb";
+import { jenisKonten } from "@/data/jenis-konten";
+import { jumlahStatus, urutanStatus } from "@/data/pendaftar";
+import GalatSpmb from "@/features/spmb/GalatSpmb";
 import { cn } from "@/lib/cn";
-import { tanggalPanjang } from "@/lib/format";
-import { usePeriodeSpmb, useSpmbDibuka } from "@/lib/pengaturan-spmb";
+import { tanggalPanjang, tanggalWib } from "@/lib/format";
+import { koleksiKonten } from "@/services/data";
+import { useKoleksi } from "@/services/koleksi";
+import { useKontenTerbit } from "@/services/konten";
+import {
+  jumlahTerisi,
+  usePendaftar,
+  usePengaturanSpmb,
+  useSpmbDibuka,
+} from "@/services/spmb";
+import type { Konten } from "@/services/tipe";
+import { useSekarang } from "@/services/waktu";
 import GrafikKunjungan from "./GrafikKunjungan";
 import { BukaSpreadsheet, TombolSinkron } from "./TombolSpreadsheet";
 import { useSpreadsheet } from "./useSpreadsheet";
@@ -26,6 +36,7 @@ const hariIni = () =>
 
 export default function Dashboard() {
   const dibuka = useSpmbDibuka();
+  const { memuat } = usePengaturanSpmb();
   // Tanggal hanya dihitung di browser supaya tidak ikut tersimpan di HTML statis.
   const tanggal = useSyncExternalStore(tanpaLangganan, hariIni, () => null);
 
@@ -42,15 +53,35 @@ export default function Dashboard() {
         <ButtonLink href="/admin/konten">+ Tulis berita</ButtonLink>
         {dibuka && <BukaSpreadsheet variant="outline" />}
       </AdminJudul>
-      {dibuka ? <RingkasanBuka /> : <RingkasanTutup />}
+      <GalatSpmb />
+      {!memuat && (dibuka ? <RingkasanBuka /> : <RingkasanTutup />)}
       <GrafikKunjungan />
     </>
   );
 }
 
 /* ---------- SPMB ditutup ---------- */
+/** Isi semua jenis konten sekaligus; jumlah jenis tetap, jadi urutan hook aman. */
+function useSemuaKonten() {
+  const hasil: Konten[] = [];
+  let memuat = false;
+  for (const { kunci } of jenisKonten) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- jenisKonten konstan
+    const k = useKoleksi(koleksiKonten[kunci]);
+    hasil.push(...k.data);
+    memuat ||= k.memuat;
+  }
+  return { semua: hasil, memuat };
+}
+
 function RingkasanTutup() {
-  const p = usePeriodeSpmb();
+  const { pengaturan: p } = usePengaturanSpmb();
+  const { semua, memuat } = useSemuaKonten();
+  const { data: berita } = useKontenTerbit("berita");
+  const sekarang = useSekarang();
+  const bulanIni = sekarang === null ? "" : tanggalWib(sekarang).slice(0, 7);
+  const jumlah = (status: Konten["status"]) =>
+    semua.filter((k) => k.status === status).length;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-5">
@@ -74,20 +105,27 @@ function RingkasanTutup() {
 
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <Angka
+          memuat={memuat}
           judul="Berita terbit"
           nilai={berita.length}
-          ket={`${berita.length} bulan ini`}
+          ket={`${
+            berita.filter((b) =>
+              tanggalWib(b.terbitPada ?? b.diubah).startsWith(bulanIni),
+            ).length
+          } bulan ini`}
         />
         <Angka
+          memuat={memuat}
           judul="Draft belum terbit"
-          nilai={0}
+          nilai={jumlah("Draft")}
           ket="Lanjutkan →"
           href="/admin/konten"
         />
         <Angka
+          memuat={memuat}
           judul="Konten di arsip"
-          nilai={arsip.length}
-          ket="galeri, prestasi, berita"
+          nilai={jumlah("Arsip")}
+          ket="semua jenis konten"
         />
         <Angka judul="Kunjungan bulan ini" nilai={275} ket="halaman publik" />
       </div>
@@ -97,10 +135,14 @@ function RingkasanTutup() {
 
 /* ---------- SPMB dibuka ---------- */
 function RingkasanBuka() {
-  const p = usePeriodeSpmb();
+  const { pengaturan: p } = usePengaturanSpmb();
+  const pendaftar = usePendaftar();
   const { memuat, waktu, sinkronkan } = useSpreadsheet();
-  const diterima = jumlahStatus("Diterima");
-  const terbanyak = Math.max(...urutanStatus.map((s) => jumlahStatus(s.nama)));
+  const diterima = jumlahStatus(pendaftar, "Diterima");
+  const terbanyak = Math.max(
+    1,
+    ...urutanStatus.map((s) => jumlahStatus(pendaftar, s.nama)),
+  );
 
   return (
     <>
@@ -160,7 +202,7 @@ function RingkasanBuka() {
         <Angka
           memuat={memuat}
           judul="Menunggu bayar formulir"
-          nilai={jumlahStatus("Terdaftar")}
+          nilai={jumlahStatus(pendaftar, "Terdaftar")}
           ket="status Terdaftar"
         />
       </div>
@@ -177,7 +219,7 @@ function RingkasanBuka() {
             </Link>
           </div>
           {urutanStatus.map((s) => {
-            const n = jumlahStatus(s.nama);
+            const n = jumlahStatus(pendaftar, s.nama);
             return (
               <div
                 key={s.nama}
@@ -201,15 +243,21 @@ function RingkasanBuka() {
           <h2 className="text-base text-brand-dark">
             Isi sesi psikotes & wawancara
           </h2>
-          {sesiTes.map((s) => (
-            <div key={s.nama} className="flex flex-col gap-1.5">
+          {p.sesi.map((s) => (
+            <div key={s.id} className="flex flex-col gap-1.5">
               <div className="flex justify-between text-sm">
                 <span className="font-semibold">{s.nama}</span>
                 <span className="font-bold text-brand-dark tabular-nums">
-                  {memuat ? "–" : s.terisi} / {s.kapasitas}
+                  {memuat ? "–" : jumlahTerisi(pendaftar, s.id)} / {s.kapasitas}
                 </span>
               </div>
-              <Bar persen={memuat ? 0 : (s.terisi / s.kapasitas) * 100} />
+              <Bar
+                persen={
+                  memuat
+                    ? 0
+                    : (jumlahTerisi(pendaftar, s.id) / s.kapasitas) * 100
+                }
+              />
             </div>
           ))}
           <Link

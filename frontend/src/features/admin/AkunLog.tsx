@@ -7,7 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { TabPanel, Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
-import { akunAdmin, logAktivitas, type Akun } from "@/data/admin";
+import { useAksi } from "@/components/ui/useAksi";
+import { waktuPendek } from "@/lib/format";
+import { modeScreenshot } from "@/lib/mode";
+import { catatLog, idBaru, koleksiAkun, koleksiLog } from "@/services/data";
+import { useKoleksi } from "@/services/koleksi";
+import type { Akun } from "@/services/tipe";
 
 const tabs = [
   { kunci: "akun", label: "Akun admin" },
@@ -15,7 +20,8 @@ const tabs = [
   { kunci: "sandi", label: "Ubah kata sandi" },
 ];
 
-const CATATAN = "Contoh tampilan, belum tersimpan ke server.";
+// Kata sandi sengaja tidak disimpan di browser.
+const CATATAN = "Kata sandi belum disimpan karena menunggu backend.";
 
 export default function AkunLog({ tabAwal }: { tabAwal: string }) {
   const [tab, setTab] = useState(tabAwal);
@@ -42,29 +48,46 @@ export default function AkunLog({ tabAwal }: { tabAwal: string }) {
 /* ---------- Akun admin ---------- */
 function DaftarAkun() {
   const toast = useToast();
-  const [akun, setAkun] = useState(akunAdmin);
-  // null: form tertutup, "baru": tambah akun, selain itu: username yang diubah
+  const { sibuk, jalankan } = useAksi();
+  const { data: akun } = useKoleksi(koleksiAkun);
+  // null: form tertutup, "baru": tambah akun, selain itu: id yang diubah
   const [form, setForm] = useState<string | null>(null);
-  const diubah = akun.find((a) => a.username === form);
+  const diubah = akun.find((a) => a.id === form);
 
-  function simpan(nama: string, username: string) {
-    setAkun(
-      diubah
-        ? akun.map((a) => (a === diubah ? { ...a, nama, username } : a))
-        : [
-            ...akun,
-            { nama, username, terakhirLogin: "belum pernah", aktif: true },
-          ],
-    );
+  async function simpan(nama: string, username: string) {
+    const berhasil = await jalankan(async () => {
+      await koleksiAkun.simpan(
+        diubah
+          ? { ...diubah, nama, username }
+          : {
+              id: idBaru(),
+              nama,
+              username,
+              terakhirLogin: "belum pernah",
+              aktif: true,
+            },
+        !diubah,
+      );
+      await catatLog(
+        diubah ? "Ubah akun" : "Tambah akun",
+        `${nama} (${username})`,
+      );
+    });
+    if (!berhasil) return;
     setForm(null);
-    toast(`${diubah ? "Akun diperbarui." : "Akun ditambahkan."} ${CATATAN}`);
+    toast(diubah ? "Akun diperbarui." : "Akun ditambahkan.");
   }
 
-  function gantiAktif(a: Akun) {
-    setAkun(akun.map((x) => (x === a ? { ...x, aktif: !x.aktif } : x)));
-    toast(
-      `Akun ${a.nama} ${a.aktif ? "dinonaktifkan" : "diaktifkan"}. ${CATATAN}`,
-    );
+  async function gantiAktif(a: Akun) {
+    const berhasil = await jalankan(async () => {
+      await koleksiAkun.simpan({ ...a, aktif: !a.aktif });
+      await catatLog(
+        a.aktif ? "Nonaktifkan akun" : "Aktifkan akun",
+        `${a.nama} (${a.username})`,
+      );
+    });
+    if (berhasil)
+      toast(`Akun ${a.nama} ${a.aktif ? "dinonaktifkan" : "diaktifkan"}.`);
   }
 
   return (
@@ -78,7 +101,10 @@ function DaftarAkun() {
         <FormAkun
           key={form}
           akun={diubah}
-          terpakai={akun.filter((a) => a !== diubah).map((a) => a.username)}
+          terpakai={akun.filter((a) => a !== diubah).map((a) =>
+            a.username.toLowerCase(),
+          )}
+          sibuk={sibuk}
           onSimpan={simpan}
           onBatal={() => setForm(null)}
         />
@@ -99,7 +125,7 @@ function DaftarAkun() {
           </thead>
           <tbody>
             {akun.map((a) => (
-              <tr key={a.username}>
+              <tr key={a.id}>
                 <Td className="font-semibold whitespace-nowrap">
                   {a.nama}
                   {a.utama && (
@@ -125,7 +151,7 @@ function DaftarAkun() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setForm(a.username)}
+                      onClick={() => setForm(a.id)}
                     >
                       Ubah
                     </Button>
@@ -133,6 +159,7 @@ function DaftarAkun() {
                       <Button
                         variant={a.aktif ? "danger" : "outline"}
                         size="sm"
+                        disabled={sibuk}
                         onClick={() => gantiAktif(a)}
                       >
                         {a.aktif ? "Nonaktifkan" : "Aktifkan"}
@@ -152,11 +179,13 @@ function DaftarAkun() {
 function FormAkun({
   akun,
   terpakai,
+  sibuk,
   onSimpan,
   onBatal,
 }: {
   akun?: Akun;
   terpakai: string[];
+  sibuk: boolean;
   onSimpan: (nama: string, username: string) => void;
   onBatal: () => void;
 }) {
@@ -170,7 +199,9 @@ function FormAkun({
     const salah: typeof galat = {};
     if (!nama) salah.nama = "Nama wajib diisi.";
     if (!username) salah.username = "Username wajib diisi.";
-    else if (terpakai.includes(username))
+    else if (!/^[\w.-]+$/.test(username))
+      salah.username = "Pakai huruf, angka, titik, strip, atau garis bawah.";
+    else if (terpakai.includes(username.toLowerCase()))
       salah.username = "Username sudah dipakai akun lain.";
     setGalat(salah);
     if (!salah.nama && !salah.username) onSimpan(nama, username);
@@ -190,6 +221,7 @@ function FormAkun({
           <Input
             id="akun-nama"
             name="nama"
+            maxLength={100}
             defaultValue={akun?.nama}
             galat={!!galat.nama}
           />
@@ -199,13 +231,14 @@ function FormAkun({
             id="akun-username"
             name="username"
             autoComplete="off"
+            maxLength={50}
             defaultValue={akun?.username}
             galat={!!galat.username}
           />
         </Field>
       </div>
       <div className="flex gap-2.5">
-        <Button type="submit" size="sm">
+        <Button type="submit" size="sm" disabled={sibuk}>
           Simpan
         </Button>
         <Button variant="outline" size="sm" onClick={onBatal}>
@@ -217,7 +250,12 @@ function FormAkun({
 }
 
 /* ---------- Log aktivitas ---------- */
+const rapikan = (rincian: string) =>
+  modeScreenshot ? rincian.replace(" (mode demo)", "") : rincian;
+
 function DaftarLog() {
+  const { data } = useKoleksi(koleksiLog);
+  const log = data.toSorted((a, b) => b.waktu.localeCompare(a.waktu));
   return (
     <Panel className="flex flex-col gap-3.5">
       <div>
@@ -238,12 +276,14 @@ function DaftarLog() {
             </tr>
           </thead>
           <tbody>
-            {logAktivitas.map((l) => (
-              <tr key={l.waktu}>
-                <Td className="whitespace-nowrap text-muted">{l.waktu}</Td>
+            {log.map((l) => (
+              <tr key={l.id}>
+                <Td className="whitespace-nowrap text-muted">
+                  {waktuPendek(l.waktu)}
+                </Td>
                 <Td className="font-semibold whitespace-nowrap">{l.admin}</Td>
                 <Td className="whitespace-nowrap">{l.aksi}</Td>
-                <Td className="text-muted">{l.rincian}</Td>
+                <Td className="wrap-anywhere text-muted">{rapikan(l.rincian)}</Td>
               </tr>
             ))}
           </tbody>

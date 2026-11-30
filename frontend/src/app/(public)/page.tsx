@@ -1,12 +1,15 @@
 import Link from "next/link";
-import Placeholder from "@/components/Placeholder";
 import SectionTitle from "@/components/SectionTitle";
 import { ButtonLink } from "@/components/ui/Button";
 import { alasan, banner, sambutan } from "@/data/beranda";
-import { faq } from "@/data/faq";
-import { berita } from "@/data/konten";
 import AlasanCard from "@/features/beranda/AlasanCard";
-import { LabelKategori } from "@/features/berita/LabelKategori";
+import {
+  BeritaTerbaru,
+  FaqRingkas,
+  FotoBanner,
+  FotoKepala,
+} from "@/features/beranda/IsiBeranda";
+import TeksProfil from "@/features/profil/TeksProfil";
 import { AjakanBeranda } from "@/features/spmb/StatusSpmb";
 
 export default function BerandaPage() {
@@ -39,26 +42,20 @@ export default function BerandaPage() {
               </ButtonLink>
             </div>
           </div>
-          <Placeholder
-            label="[Foto kegiatan siswa]"
-            gelap
-            className="h-64 w-full min-w-0 flex-[1_1_420px] rounded-[20px] shadow-[0_20px_50px_-20px_rgba(0,0,0,.6)] ring-1 ring-white/15 md:h-[400px]"
-          />
+          <FotoBanner className="h-64 w-full min-w-0 flex-[1_1_420px] rounded-[20px] shadow-[0_20px_50px_-20px_rgba(0,0,0,.6)] ring-1 ring-white/15 md:h-[400px]" />
         </div>
       </section>
 
       <section className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 pt-20 md:px-8">
-        <Placeholder
-          label="[Foto kepala sekolah]"
-          className="h-[340px] flex-[0_1_300px] rounded-[20px] max-sm:basis-full"
-        />
+        <FotoKepala className="h-[340px] flex-[0_1_300px] rounded-[20px] max-sm:basis-full" />
         <div className="flex flex-[1_1_480px] flex-col gap-3.5">
           <SectionTitle eyebrow="Ringkasan profil">
             {sambutan.judul}
           </SectionTitle>
-          <p className="text-[17px] leading-relaxed whitespace-pre-line text-muted">
-            {sambutan.isi}
-          </p>
+          <TeksProfil
+            bagian="sambutan"
+            className="text-[17px] leading-relaxed text-muted"
+          />
           <p className="font-bold text-brand-dark">{sambutan.nama}</p>
           <div className="flex flex-wrap gap-5">
             <Link
@@ -101,44 +98,14 @@ export default function BerandaPage() {
             Lihat semua berita →
           </Link>
         </div>
-        <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {berita.map((b) => (
-            <Link
-              key={b.id}
-              href="/berita"
-              className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white no-underline kartu-hover"
-            >
-              <Placeholder label="[Foto berita]" className="h-[190px] w-full" />
-              <div className="flex flex-col gap-2 p-5">
-                <LabelKategori>{b.kategori}</LabelKategori>
-                <h3 className="text-lg leading-snug text-brand-dark">
-                  {b.judul}
-                </h3>
-                <span className="text-[13px] text-muted">{b.tanggal}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <BeritaTerbaru />
       </section>
 
       <section className="mx-auto max-w-[1200px] px-4 pt-20 md:px-8">
         <SectionTitle eyebrow="Pertanyaan umum">
           Sering ditanyakan orang tua
         </SectionTitle>
-        <div className="mt-6 grid gap-3 md:grid-cols-3">
-          {faq.slice(0, 3).map((f) => (
-            <Link
-              key={f.tanya}
-              href="/faq"
-              className="flex justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4.5 font-semibold text-brand-dark no-underline kartu-hover"
-            >
-              {f.tanya}
-              <span aria-hidden="true" className="text-brand">
-                →
-              </span>
-            </Link>
-          ))}
-        </div>
+        <FaqRingkas />
         <Link
           href="/faq"
           className="mt-4 inline-block text-[15px] font-semibold underline-offset-4 hover:underline"

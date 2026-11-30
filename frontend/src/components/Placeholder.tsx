@@ -1,10 +1,10 @@
-import Image from "next/image";
 import { Foto } from "./Icons";
 import { cn } from "@/lib/cn";
 
 /**
  * Tempat foto. Selama `src` belum diisi, yang tampil adalah kotak bergaris
- * dengan label. Isi `src` (mis. "/images/kelas.jpg") untuk menampilkan foto.
+ * dengan label. `src` boleh data URL (foto lokal), alamat dari API, atau
+ * "/images/kelas.jpg".
  */
 export default function Placeholder({
   label,
@@ -21,13 +21,12 @@ export default function Placeholder({
 }) {
   if (src) {
     return (
-      <div className={cn("relative overflow-hidden", className)}>
-        <Image
+      <div className={cn("overflow-hidden", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- data URL dan alamat API tidak bisa lewat next/image */}
+        <img
           src={src}
           alt={label}
-          fill
-          sizes="(min-width: 768px) 50vw, 100vw"
-          className="object-cover object-top"
+          className="block size-full object-cover"
         />
       </div>
     );

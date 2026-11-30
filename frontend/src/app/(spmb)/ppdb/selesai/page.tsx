@@ -5,7 +5,7 @@ import { LogoKotak } from "@/components/Logo";
 import StatusBadge from "@/components/StatusBadge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { periodeAwal } from "@/data/spmb";
+import { TahunAjaran } from "@/features/spmb/InfoSpmb";
 
 export const metadata: Metadata = { title: "Pendaftaran terkirim" };
 
@@ -21,7 +21,7 @@ const detail = [
   { k: "Nama siswa", v: contoh.nama },
   { k: "Tanggal lahir", v: contoh.lahir },
   { k: "Nama orang tua", v: "[Nama ayah], [Nama ibu]" },
-  { k: "Tahun ajaran", v: periodeAwal.tahunAjaran },
+  { k: "Tahun ajaran", v: <TahunAjaran key="tahun" /> },
 ];
 
 const langkah = [

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Placeholder from "@/components/Placeholder";
 import SectionTitle, { Eyebrow } from "@/components/SectionTitle";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { fasilitas, sejarah, visi } from "@/data/profil";
+import DaftarFasilitas from "@/features/profil/DaftarFasilitas";
 import DaftarGuru from "@/features/profil/DaftarGuru";
 import MisiCard from "@/features/profil/MisiCard";
 import ProgramTabs from "@/features/profil/ProgramTabs";
+import TeksProfil from "@/features/profil/TeksProfil";
 
 export const metadata: Metadata = { title: "Profil sekolah" };
 
@@ -19,9 +19,10 @@ export default function ProfilPage() {
           <h1 className="font-serif text-4xl text-brand-dark md:text-[44px] md:leading-tight">
             Mengenal SDIT Al-Hidayah
           </h1>
-          <p className="max-w-[720px] text-[17px] leading-relaxed whitespace-pre-line text-muted">
-            {sejarah}
-          </p>
+          <TeksProfil
+            bagian="sejarah"
+            className="max-w-[720px] text-[17px] leading-relaxed text-muted"
+          />
         </div>
       </section>
 
@@ -33,9 +34,11 @@ export default function ProfilPage() {
           <p className="text-[13px] font-bold tracking-[.12em] text-gold uppercase">
             Visi
           </p>
-          <p className="font-serif text-2xl leading-snug text-white md:text-[28px]">
-            “{visi}”
-          </p>
+          <TeksProfil
+            bagian="visi"
+            kutip
+            className="font-serif text-2xl leading-snug text-white md:text-[28px]"
+          />
         </div>
         <MisiCard />
       </section>
@@ -63,14 +66,7 @@ export default function ProfilPage() {
         className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pt-20 md:px-8"
       >
         <SectionTitle eyebrow="Fasilitas">Sarana belajar</SectionTitle>
-        <div className="mt-7 grid gap-4.5 sm:grid-cols-2 lg:grid-cols-4">
-          {fasilitas.map((f) => (
-            <Card key={f}>
-              <Placeholder label={`[Foto ${f}]`} className="h-[170px] w-full" />
-              <div className="p-4 font-bold text-brand-dark">[{f}]</div>
-            </Card>
-          ))}
-        </div>
+        <DaftarFasilitas />
       </section>
 
       <section className="mx-auto max-w-[1200px] px-4 pt-20 md:px-8">
