@@ -1,0 +1,7 @@
+$kind: http-request
+url: localhost:8000/api/teachers
+method: GET
+body:
+  type: formdata
+  content: []
+order: 1000

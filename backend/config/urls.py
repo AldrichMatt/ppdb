@@ -20,5 +20,18 @@ from django.urls import include, path
 urlpatterns = [
     path('admin/', admin.site.urls),
 
+    # path('api/', include('apps.activity_logs.urls')),
+    # path('api/', include('apps.categories.urls')),
+    # path('api/', include('apps.contents.urls')),
     path('api/', include('apps.core.urls')),
+    # path('api/', include('apps.facilities.urls')),
+    # path('api/', include('apps.medias.urls')),
+    # path('api/', include('apps.programs.urls')),
+    # path('api/', include('apps.registration_prices.urls')),
+    # path('api/', include('apps.registrations.urls')),
+    # path('api/', include('apps.school_profile.urls')),
+    # path('api/', include('apps.stats.urls')),
+    path('api/', include('apps.teachers.urls')),
+    # path('api/', include('apps.test_sessions.urls')),
+    # path('api/', include('apps.users.urls')),
 ]
