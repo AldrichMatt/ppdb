@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django_filters',
     'rest_framework',
     'corsheaders',
+    'drf_spectacular',
 
     'apps.activity_logs.apps.ActivityLogsConfig',
     'apps.categories.apps.CategoriesConfig',
@@ -159,6 +160,16 @@ MAILERS = {
     },
 }
 
+# API Documentation
+# https://drf-spectacular.readthedocs.io/en/latest/settings.html
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Dashboard Sekolah API',
+    'DESCRIPTION': 'REST API untuk sistem Dashboard Sekolah',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
+
 # REST Framework
 # https://www.django-rest-framework.org/api-guide/settings/
 
@@ -167,6 +178,14 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
+    ],
+
+    'DEFAULT_SCHEMA_CLASS': 
+        'drf_spectacular.openapi.AutoSchema',
+
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.BasicAuthentication',
     ],
 
     'EXCEPTION_HANDLER': 'apps.core.exceptions.custom_exception_handler',

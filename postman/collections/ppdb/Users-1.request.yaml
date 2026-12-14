@@ -3,4 +3,4 @@ name: Users
 description: ""
 url: localhost:8000/api/users/
 method: POST
-order: 6000
+order: 7000

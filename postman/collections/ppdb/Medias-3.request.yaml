@@ -3,4 +3,4 @@ name: Medias
 description: ""
 url: localhost:8000/api/medias/
 method: POST
-order: 22000
+order: 15002

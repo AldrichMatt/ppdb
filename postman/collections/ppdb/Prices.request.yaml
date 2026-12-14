@@ -2,4 +2,4 @@ $kind: http-request
 description: ""
 url: localhost:8000/api/prices/
 method: GET
-order: 25000
+order: 11978

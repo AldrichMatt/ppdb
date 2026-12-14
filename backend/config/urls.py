@@ -16,10 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularSwaggerView
+)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
 
+    #API(s)
     path('api/', include('apps.activity_logs.urls')),
     path('api/', include('apps.categories.urls')),
     path('api/', include('apps.contents.urls')),
@@ -34,4 +39,12 @@ urlpatterns = [
     path('api/', include('apps.teachers.urls')),
     path('api/', include('apps.test_sessions.urls')),
     path('api/', include('apps.users.urls')),
+
+    #API Documentation
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+
+    path('api/docs/',
+         SpectacularSwaggerView.as_view(url_name = 'schema'),
+         name='swagger_ui',
+    ),
 ]

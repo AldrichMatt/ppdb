@@ -3,4 +3,4 @@ name: Logs
 description: ""
 url: localhost:8000/api/logs/
 method: POST
-order: 15000
+order: 16000

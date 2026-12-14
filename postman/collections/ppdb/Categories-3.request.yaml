@@ -3,4 +3,4 @@ name: Categories
 description: ""
 url: localhost:8000/api/categories/
 method: POST
-order: 15711
+order: 17000

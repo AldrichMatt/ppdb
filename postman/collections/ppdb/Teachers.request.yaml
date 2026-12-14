@@ -31,4 +31,4 @@ body:
       disabled: true
 auth:
   type: apikey
-order: 2000
+order: 3000

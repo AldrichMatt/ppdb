@@ -3,4 +3,4 @@ name: School-Profiles
 description: ""
 url: localhost:8000/api/school-profiles/
 method: POST
-order: 9000
+order: 10000

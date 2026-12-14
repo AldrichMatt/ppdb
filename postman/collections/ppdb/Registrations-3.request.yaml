@@ -3,4 +3,4 @@ name: Registrations
 description: ""
 url: localhost:8000/api/stats/
 method: POST
-order: 24000
+order: 11782
