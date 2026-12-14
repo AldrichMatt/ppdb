@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Domine, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+});
+const domine = Domine({ subsets: ["latin"], variable: "--font-domine" });
 
 export const metadata: Metadata = {
   title: {
     default: "SDIT Al-Hidayah Logam Bandung",
-    template: "%s · SDIT Al-Hidayah",
+    template: "%s – SDIT Al-Hidayah",
   },
   description:
-    "Situs resmi SDIT Al-Hidayah Logam Bandung: profil sekolah, berita, dan PPDB online.",
+    "Situs resmi SDIT Al-Hidayah Logam Bandung: profil sekolah, berita, dan SPMB online.",
 };
 
 export default function RootLayout({
@@ -19,8 +23,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id">
-      <body className={geist.variable}>{children}</body>
+    <html
+      lang="id"
+      data-scroll-behavior="smooth"
+      className={`${jakarta.variable} ${domine.variable}`}
+    >
+      <body className="font-sans">{children}</body>
     </html>
   );
 }

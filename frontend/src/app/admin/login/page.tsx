@@ -1,50 +1,30 @@
-import Link from "next/link";
-import { Alert } from "@/components/Icons";
+import type { Metadata } from "next";
+import { LogoKotak } from "@/components/Logo";
+import LoginForm from "@/features/admin/LoginForm";
 
-export default function AdminLoginPage() {
+export const metadata: Metadata = {
+  title: "Masuk panel admin",
+  robots: { index: false },
+};
+
+export default function LoginPage() {
   return (
-    <div className="login-page">
-      <form className="login-card">
-        <div className="row" style={{ flexWrap: "nowrap" }}>
-          <span className="brand-logo">A</span>
+    <main className="flex min-h-screen items-center justify-center bg-brand-dark px-5 py-10 pola">
+      <div className="flex w-full max-w-[420px] flex-col items-center gap-5">
+        <div className="flex items-center gap-3">
+          <LogoKotak ukuran={48} />
           <div>
-            <h1>Masuk ke panel admin</h1>
-            <div className="muted small">
-              Khusus Humas PPDB SDIT Al-Hidayah.
+            <div className="font-serif text-xl font-bold text-white">
+              Panel Admin
             </div>
+            <div className="text-[13px] text-sage-dim">SDIT Al-Hidayah</div>
           </div>
         </div>
-
-        <div className="alert alert-error" role="alert">
-          <Alert size={16} />
-          <div>Username atau kata sandi salah. Sisa percobaan: 3.</div>
-        </div>
-
-        <div className="field">
-          <label className="label" htmlFor="user">
-            Username
-          </label>
-          <input
-            id="user"
-            className="input"
-            type="text"
-            defaultValue="humas.ppdb"
-          />
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="pass">
-            Kata sandi
-          </label>
-          <input id="pass" className="input" type="password" />
-        </div>
-        <Link href="/admin" className="btn btn-primary btn-block">
-          Masuk
-        </Link>
-        <div className="hint">
-          Login dikunci 15 menit setelah 5 kali percobaan gagal berturut-turut.
-          Sesi berakhir otomatis setelah 60 menit tanpa aktivitas.
-        </div>
-      </form>
-    </div>
+        <LoginForm />
+        <p className="text-center text-xs text-sage-dim">
+          Halaman ini tidak ditautkan dari website publik.
+        </p>
+      </div>
+    </main>
   );
 }

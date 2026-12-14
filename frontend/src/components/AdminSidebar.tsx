@@ -2,84 +2,149 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Menu, Tutup } from "./Icons";
+import { LogoKotak } from "./Logo";
+import { cn } from "@/lib/cn";
 
-// Definisikan tipe data untuk item dan grup
-interface NavItem {
-  label: string;
-  href: string;
-  badge?: string; // Tandai sebagai opsional dengan tanda tanya (?)
-}
-
-interface NavGroup {
-  title: string;
-  items: NavItem[];
-}
-
-const groups: NavGroup[] = [
-  { title: "Ringkasan", items: [{ label: "Dashboard", href: "/admin" }] },
+const grup: {
+  judul?: string;
+  isi: { href: string; label: string; juga?: string }[];
+}[] = [
+  { isi: [{ href: "/admin", label: "Dashboard" }] },
+  { judul: "Konten", isi: [{ href: "/admin/konten", label: "Kelola konten" }] },
   {
-    title: "Website",
-    items: [{ label: "Kelola konten", href: "/admin/konten" }],
-  },
-  {
-    title: "PPDB",
-    items: [
-      { label: "Pengaturan PPDB", href: "/admin/ppdb/pengaturan" },
-      { label: "Data pendaftar", href: "/admin/ppdb/pendaftar" },
+    judul: "SPMB",
+    isi: [
+      { href: "/admin/ppdb/pengaturan", label: "Pengaturan SPMB" },
+      { href: "/admin/ppdb/pendaftar", label: "Data pendaftar" },
     ],
   },
   {
-    title: "Komunikasi",
-    items: [{ label: "Pesan masuk", href: "/admin/pesan", badge: "3" }],
-  },
-  {
-    title: "Sistem",
-    items: [
-      { label: "Akun admin", href: "/admin/akun" },
-      { label: "Log aktivitas", href: "/admin/log" },
-    ],
+    judul: "Sistem",
+    isi: [{ href: "/admin/akun", label: "Akun & log", juga: "/admin/log" }],
   },
 ];
 
-export default function AdminSidebar() {
+const gayaTautan =
+  "flex min-h-11 items-center rounded-lg px-3 text-sm no-underline transition-colors";
+const gayaBiasa =
+  "font-medium text-[#D3E2DB] hover:bg-brand-hover hover:text-white";
+
+function MenuAdmin({ onPilih }: { onPilih?: () => void }) {
   const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+  const aktif = (href: string) =>
+    href === "/admin" ? pathname === href : pathname.startsWith(href);
 
   return (
-    <aside className="sidebar">
-      <div>
-        <div className="sidebar-brand">
-          <span className="brand-logo">A</span>
-          <div>
-            Al-Hidayah<small>Panel admin</small>
+    <nav
+      aria-label="Menu admin"
+      className="flex min-h-full flex-col gap-0.5 bg-brand-dark px-3.5 py-5"
+    >
+      <div className="flex items-center gap-2.5 px-2 pb-3.5">
+        <LogoKotak />
+        <div>
+          <div className="text-[15px] font-bold text-white">Panel Admin</div>
+          <div className="text-xs text-sage-dim">SDIT Al-Hidayah</div>
+        </div>
+      </div>
+
+      {grup.map((g) => (
+        <div key={g.judul ?? "utama"} className="flex flex-col gap-0.5">
+          {g.judul && (
+            <div className="px-3 pt-4 pb-1.5 text-[11px] font-bold tracking-[.12em] text-[#8FB3A4] uppercase">
+              {g.judul}
+            </div>
+          )}
+          {g.isi.map((m) => {
+            const dipilih = aktif(m.href) || (!!m.juga && aktif(m.juga));
+            return (
+              <Link
+                key={m.href}
+                href={m.href}
+                onClick={onPilih}
+                aria-current={dipilih ? "page" : undefined}
+                className={cn(
+                  gayaTautan,
+                  dipilih
+                    ? "bg-brand-mid font-semibold text-white hover:text-white"
+                    : gayaBiasa,
+                )}
+              >
+                {m.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+
+      <div className="min-h-6 flex-1" />
+      <div className="px-3 pb-2 text-xs text-sage-dim">
+        Masuk sebagai <b className="text-white">Admin Utama</b>
+      </div>
+      <a
+        href="/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(gayaTautan, gayaBiasa)}
+      >
+        Lihat website ↗
+      </a>
+      <Link
+        href="/admin/login"
+        onClick={onPilih}
+        className={cn(gayaTautan, gayaBiasa)}
+      >
+        Keluar
+      </Link>
+    </nav>
+  );
+}
+
+export default function AdminSidebar() {
+  const [buka, setBuka] = useState(false);
+
+  return (
+    <>
+      <aside className="hidden w-60 shrink-0 bg-brand-dark lg:block">
+        <div className="sticky top-0 h-screen overflow-y-auto">
+          <MenuAdmin />
+        </div>
+      </aside>
+
+      <div className="sticky top-0 z-30 flex items-center justify-between bg-brand-dark px-4 py-3 lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <LogoKotak ukuran={32} />
+          <span className="font-bold text-white">Panel Admin</span>
+        </div>
+        <button
+          type="button"
+          aria-expanded={buka}
+          aria-controls="menu-admin-hp"
+          aria-label={buka ? "Tutup menu" : "Buka menu"}
+          onClick={() => setBuka(!buka)}
+          className="flex size-11 items-center justify-center rounded-lg text-white hover:bg-brand-hover"
+        >
+          {buka ? <Tutup size={22} /> : <Menu size={22} />}
+        </button>
+      </div>
+
+      {buka && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            aria-label="Tutup menu"
+            onClick={() => setBuka(false)}
+            className="absolute inset-0 bg-black/45"
+          />
+          <div
+            id="menu-admin-hp"
+            className="absolute inset-y-0 left-0 w-72 max-w-[85%] animate-muncul overflow-y-auto bg-brand-dark"
+          >
+            <MenuAdmin onPilih={() => setBuka(false)} />
           </div>
         </div>
-        <nav aria-label="Menu admin">
-          {groups.map((g) => (
-            <div key={g.title} className="side-group">
-              <div className="side-title">{g.title}</div>
-              {g.items.map((i) => (
-                <Link
-                  key={i.href}
-                  href={i.href}
-                  className={`side-link ${isActive(i.href) ? "active" : ""}`}
-                >
-                  <span>{i.label}</span>
-                  {i.badge && <span className="side-badge">{i.badge}</span>}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
-      </div>
-      <div className="side-user">
-        <div className="avatar">HP</div>
-        <div>
-          <div>Humas PPDB</div>
-          <Link href="/admin/login">Keluar</Link>
-        </div>
-      </div>
-    </aside>
+      )}
+    </>
   );
 }
