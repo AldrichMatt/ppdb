@@ -3,4 +3,4 @@ name: Stats
 description: ""
 url: localhost:8000/api/stats/
 method: POST
-order: 7000
+order: 28000

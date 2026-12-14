@@ -3,4 +3,4 @@ name: Facilities
 description: ""
 url: localhost:8000/api/facilities/
 method: POST
-order: 20000
+order: 26007
