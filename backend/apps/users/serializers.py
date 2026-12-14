@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 from .models import User
 
 class UserSerializer(serializers.ModelSerializer):
@@ -6,7 +7,7 @@ class UserSerializer(serializers.ModelSerializer):
     username = serializers.CharField(
         max_length=50,
         validators=[
-            serializers.UniqueValidator(
+            UniqueValidator(
                 queryset=User.objects.all(),
                 message="Username sudah digunakan."
             )
@@ -15,7 +16,7 @@ class UserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(max_length=128, write_only=True)
     email = serializers.EmailField(
         validators=[
-            serializers.UniqueValidator(
+            UniqueValidator(
                 queryset=User.objects.all(),
                 message="Email sudah digunakan."
             )

@@ -2,6 +2,7 @@ from django.shortcuts import render
 from rest_framework.viewsets import ModelViewSet
 
 from rest_framework.permissions import AllowAny
+from apps.core.permissions import PublicReadOnlyOrAdmin, IsAdmin
 
 from .models import Logs
 from .serializers import LogsSerializer
@@ -10,6 +11,9 @@ from .serializers import LogsSerializer
 class LogsViewSet(ModelViewSet):
     queryset = Logs.objects.all()
     serializer_class = LogsSerializer
+
+    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
+    permission_classes = [IsAdmin]  # Allow any user to access this viewset
 
     search_fields = [
         'user__username',
@@ -27,6 +31,3 @@ class LogsViewSet(ModelViewSet):
     ]
 
     ordering = ['-created_at']
-
-    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
-    permission_classes = [AllowAny]  # Allow any user to access this viewset

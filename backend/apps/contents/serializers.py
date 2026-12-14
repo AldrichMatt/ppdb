@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Content 
-from .models import Category
+from apps.categories.models import Category
 from django.utils import timezone
 
 

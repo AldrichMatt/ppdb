@@ -2,6 +2,7 @@ from django.shortcuts import render
 from rest_framework.viewsets import ModelViewSet
 
 from rest_framework.permissions import AllowAny
+from apps.core.permissions import PublicReadOnlyOrAdmin, IsAdmin
 
 from .models import Prices
 from .serializers import PricesSerializer
@@ -10,6 +11,9 @@ from .serializers import PricesSerializer
 class PricesViewSet(ModelViewSet):
     queryset = Prices.objects.all()
     serializer_class = PricesSerializer
+
+    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
+    permission_classes = [PublicReadOnlyOrAdmin]  # Allow any user to access this viewset
 
     search_fields = [
         'registration__academic_year',
@@ -27,6 +31,3 @@ class PricesViewSet(ModelViewSet):
     ]
 
     ordering = ['order']
-    
-    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
-    permission_classes = [AllowAny]  # Allow any user to access this viewset

@@ -1,0 +1,6 @@
+$kind: http-request
+name: Contents
+description: ""
+url: localhost:8000/api/contents/
+method: POST
+order: 17000

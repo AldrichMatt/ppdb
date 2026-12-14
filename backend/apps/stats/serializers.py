@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Stats  
+from .models import VisitorStats  
 
 class StatsSerializer(serializers.ModelSerializer):
     date = serializers.DateField(read_only=True)
@@ -7,7 +7,7 @@ class StatsSerializer(serializers.ModelSerializer):
     amount = serializers.IntegerField()
 
     class Meta:
-        model = Stats
+        model = VisitorStats
         fields = '__all__'
         read_only_fields = (
             'id',

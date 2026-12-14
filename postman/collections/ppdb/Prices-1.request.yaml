@@ -1,0 +1,6 @@
+$kind: http-request
+name: Prices
+description: ""
+url: localhost:8000/api/prices/
+method: POST
+order: 11000

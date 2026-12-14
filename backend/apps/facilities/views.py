@@ -2,6 +2,7 @@ from django.shortcuts import render
 from rest_framework.viewsets import ModelViewSet
 
 from rest_framework.permissions import AllowAny
+from apps.core.permissions import PublicReadOnlyOrAdmin, IsAdmin
 
 from .models import Facility
 from .serializers import FacilitySerializer
@@ -10,6 +11,9 @@ from .serializers import FacilitySerializer
 class FacilityViewSet(ModelViewSet):
     queryset = Facility.objects.all()
     serializer_class = FacilitySerializer
+
+    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
+    permission_classes = [PublicReadOnlyOrAdmin]  # Allow any user to access this viewset
 
     search_fields = [
         'name',
@@ -24,6 +28,3 @@ class FacilityViewSet(ModelViewSet):
     ]
 
     ordering = ['order']
-    
-    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
-    permission_classes = [AllowAny]  # Allow any user to access this viewset

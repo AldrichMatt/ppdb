@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: localhost:8000/api/registrations/
+method: GET
+order: 10000

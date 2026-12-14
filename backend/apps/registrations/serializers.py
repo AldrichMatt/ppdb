@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Registrations
+from .models import Registration
 from django.utils.timezone import timezone
 from django.core.validators import URLValidator
 
@@ -99,7 +99,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
         return value
 
     class Meta:
-        model = Registrations
+        model = Registration
         fields = '__all__'
         read_only_fields = (
             'id', 

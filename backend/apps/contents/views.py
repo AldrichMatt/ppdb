@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from rest_framework.viewsets import ModelViewSet
 
-from rest_framework.permissions import AllowAny
+from apps.core.permissions import PublicReadOnlyOrAdmin
 
 from .models import Content
 from .serializers import ContentSerializer
@@ -10,6 +10,10 @@ from .serializers import ContentSerializer
 class ContentViewSet(ModelViewSet):
     queryset = Content.objects.all()
     serializer_class = ContentSerializer
+
+    
+    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
+    permission_classes = [PublicReadOnlyOrAdmin]  # Allow any user to access this viewset
 
     search_fields = [
         'type',
@@ -36,6 +40,3 @@ class ContentViewSet(ModelViewSet):
     ]
 
     ordering = ['order']
-    
-    #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
-    permission_classes = [AllowAny]  # Allow any user to access this viewset

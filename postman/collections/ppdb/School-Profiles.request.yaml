@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: localhost:8000/api/school-profiles/
+method: GET
+order: 8000

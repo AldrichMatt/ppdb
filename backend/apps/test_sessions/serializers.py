@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import TestSession, Registration
+from .models import TestSession
+from apps.registrations.models import Registration
 
 class TestSessionSerializer(serializers.ModelSerializer):
     registration = serializers.PrimaryKeyRelatedField(queryset=TestSession.objects.all())
