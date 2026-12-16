@@ -1,6 +1,0 @@
-$kind: http-request
-name: Stats
-description: ""
-url: localhost:8000/api/stats/
-method: GET
-order: 27000

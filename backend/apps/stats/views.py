@@ -2,7 +2,7 @@ from django.shortcuts import render
 from rest_framework.viewsets import ModelViewSet
 
 from rest_framework.permissions import AllowAny
-from apps.core.permissions import PublicReadOnlyOrAdmin, IsAdmin
+from apps.core.permissions import IsAdminOrReadOnly, IsAdmin
 
 from .models import VisitorStats
 from .serializers import StatsSerializer

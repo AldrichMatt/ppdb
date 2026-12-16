@@ -1,5 +1,0 @@
-$kind: http-request
-description: ""
-url: localhost:8000/api/categories/
-method: GET
-order: 16299

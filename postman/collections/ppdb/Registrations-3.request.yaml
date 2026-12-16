@@ -1,6 +1,0 @@
-$kind: http-request
-name: Registrations
-description: ""
-url: localhost:8000/api/stats/
-method: POST
-order: 11782

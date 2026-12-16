@@ -4,6 +4,134 @@ info:
   version: 1.0.0
   description: REST API untuk sistem Dashboard Sekolah
 paths:
+  /api/auth/change-password/:
+    post:
+      operationId: auth_change_password_create
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: 'use the "access" key as "Authorization : Bearer" Token when accessing endpoint with Admin or any other role requirement'
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      description: |-
+        Takes a token and blacklists it. Must be used with the
+        `rest_framework_simplejwt.token_blacklist` app installed.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenBlacklist'
+          description: ''
+  /api/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Register'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Register'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
   /api/categories/:
     get:
       operationId: categories_list
@@ -29,8 +157,7 @@ paths:
       tags:
       - categories
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -55,8 +182,7 @@ paths:
               $ref: '#/components/schemas/Category'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -77,8 +203,7 @@ paths:
       tags:
       - categories
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -110,8 +235,7 @@ paths:
               $ref: '#/components/schemas/Category'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -142,8 +266,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedCategory'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -163,8 +286,7 @@ paths:
       tags:
       - categories
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -193,8 +315,7 @@ paths:
       tags:
       - contents
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -219,8 +340,7 @@ paths:
               $ref: '#/components/schemas/Content'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -241,8 +361,7 @@ paths:
       tags:
       - contents
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -274,8 +393,7 @@ paths:
               $ref: '#/components/schemas/Content'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -306,8 +424,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedContent'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -327,8 +444,7 @@ paths:
       tags:
       - contents
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -357,8 +473,7 @@ paths:
       tags:
       - facilities
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -383,8 +498,7 @@ paths:
               $ref: '#/components/schemas/Facility'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -405,8 +519,7 @@ paths:
       tags:
       - facilities
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -438,8 +551,7 @@ paths:
               $ref: '#/components/schemas/Facility'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -470,8 +582,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedFacility'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -491,8 +602,7 @@ paths:
       tags:
       - facilities
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -502,8 +612,7 @@ paths:
       tags:
       - health
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       - {}
       responses:
         '200':
@@ -533,8 +642,7 @@ paths:
       tags:
       - logs
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -559,8 +667,7 @@ paths:
               $ref: '#/components/schemas/Logs'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -581,8 +688,7 @@ paths:
       tags:
       - logs
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -614,8 +720,7 @@ paths:
               $ref: '#/components/schemas/Logs'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -646,8 +751,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedLogs'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -667,8 +771,7 @@ paths:
       tags:
       - logs
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -697,8 +800,7 @@ paths:
       tags:
       - medias
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -723,8 +825,7 @@ paths:
               $ref: '#/components/schemas/Media'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -745,8 +846,7 @@ paths:
       tags:
       - medias
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -778,8 +878,7 @@ paths:
               $ref: '#/components/schemas/Media'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -810,8 +909,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedMedia'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -831,8 +929,7 @@ paths:
       tags:
       - medias
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -861,8 +958,7 @@ paths:
       tags:
       - prices
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -887,8 +983,7 @@ paths:
               $ref: '#/components/schemas/Prices'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -909,8 +1004,7 @@ paths:
       tags:
       - prices
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -942,8 +1036,7 @@ paths:
               $ref: '#/components/schemas/Prices'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -974,8 +1067,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedPrices'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -995,8 +1087,7 @@ paths:
       tags:
       - prices
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -1025,8 +1116,7 @@ paths:
       tags:
       - programs
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1051,8 +1141,7 @@ paths:
               $ref: '#/components/schemas/Program'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -1073,8 +1162,7 @@ paths:
       tags:
       - programs
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1106,8 +1194,7 @@ paths:
               $ref: '#/components/schemas/Program'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1138,8 +1225,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedProgram'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1159,8 +1245,7 @@ paths:
       tags:
       - programs
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -1189,8 +1274,7 @@ paths:
       tags:
       - registrations
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1215,8 +1299,7 @@ paths:
               $ref: '#/components/schemas/Registration'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -1237,8 +1320,7 @@ paths:
       tags:
       - registrations
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1270,8 +1352,7 @@ paths:
               $ref: '#/components/schemas/Registration'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1302,8 +1383,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedRegistration'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1323,8 +1403,7 @@ paths:
       tags:
       - registrations
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -1353,8 +1432,7 @@ paths:
       tags:
       - school-profiles
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1379,8 +1457,7 @@ paths:
               $ref: '#/components/schemas/SchoolProfile'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -1401,8 +1478,7 @@ paths:
       tags:
       - school-profiles
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1434,8 +1510,7 @@ paths:
               $ref: '#/components/schemas/SchoolProfile'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1466,8 +1541,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedSchoolProfile'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1487,8 +1561,7 @@ paths:
       tags:
       - school-profiles
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -1517,8 +1590,7 @@ paths:
       tags:
       - stats
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1543,8 +1615,7 @@ paths:
               $ref: '#/components/schemas/Stats'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -1565,8 +1636,7 @@ paths:
       tags:
       - stats
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1598,8 +1668,7 @@ paths:
               $ref: '#/components/schemas/Stats'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1630,8 +1699,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedStats'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1651,8 +1719,7 @@ paths:
       tags:
       - stats
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -1685,8 +1752,7 @@ paths:
       tags:
       - teachers
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       - {}
       responses:
         '200':
@@ -1712,8 +1778,7 @@ paths:
               $ref: '#/components/schemas/Teacher'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       - {}
       responses:
         '201':
@@ -1735,8 +1800,7 @@ paths:
       tags:
       - teachers
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       - {}
       responses:
         '200':
@@ -1769,8 +1833,7 @@ paths:
               $ref: '#/components/schemas/Teacher'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       - {}
       responses:
         '200':
@@ -1802,8 +1865,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTeacher'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       - {}
       responses:
         '200':
@@ -1824,8 +1886,7 @@ paths:
       tags:
       - teachers
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       - {}
       responses:
         '204':
@@ -1855,8 +1916,7 @@ paths:
       tags:
       - test-sessions
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1881,8 +1941,7 @@ paths:
               $ref: '#/components/schemas/TestSession'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -1903,8 +1962,7 @@ paths:
       tags:
       - test-sessions
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1936,8 +1994,7 @@ paths:
               $ref: '#/components/schemas/TestSession'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1968,8 +2025,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedTestSession'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -1989,8 +2045,7 @@ paths:
       tags:
       - test-sessions
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -2019,8 +2074,7 @@ paths:
       tags:
       - users
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -2045,8 +2099,7 @@ paths:
               $ref: '#/components/schemas/User'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '201':
           content:
@@ -2067,8 +2120,7 @@ paths:
       tags:
       - users
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -2100,8 +2152,7 @@ paths:
               $ref: '#/components/schemas/User'
         required: true
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -2132,8 +2183,7 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedUser'
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -2153,8 +2203,7 @@ paths:
       tags:
       - users
       security:
-      - cookieAuth: []
-      - basicAuth: []
+      - jwtAuth: []
       responses:
         '204':
           description: No response body
@@ -3126,17 +3175,16 @@ components:
         username:
           type: string
           maxLength: 50
-        password:
-          type: string
-          writeOnly: true
-          maxLength: 128
         email:
           type: string
           format: email
+        password:
+          type: string
+          writeOnly: true
         role:
           allOf:
           - $ref: '#/components/schemas/RoleEnum'
-          default: admin
+          default: utama
         is_active:
           type: boolean
           default: true
@@ -3145,14 +3193,6 @@ components:
           format: date-time
           readOnly: true
           nullable: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
     Prices:
       type: object
       properties:
@@ -3235,6 +3275,35 @@ components:
       description: |-
         * `program` - Program
         * `ekstrakurikuler` - Ekstrakurikuler
+    Register:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 100
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+        password_confirmation:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - full_name
+      - password
+      - password_confirmation
+      - username
     Registration:
       type: object
       properties:
@@ -3504,6 +3573,45 @@ components:
       - start_time
       - test_date
       - updated_at
+    TokenBlacklist:
+      type: object
+      properties:
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - refresh
+    TokenObtainPair:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - password
+      - refresh
+      - username
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
     User:
       type: object
       properties:
@@ -3516,17 +3624,16 @@ components:
         username:
           type: string
           maxLength: 50
-        password:
-          type: string
-          writeOnly: true
-          maxLength: 128
         email:
           type: string
           format: email
+        password:
+          type: string
+          writeOnly: true
         role:
           allOf:
           - $ref: '#/components/schemas/RoleEnum'
-          default: admin
+          default: utama
         is_active:
           type: boolean
           default: true
@@ -3535,28 +3642,14 @@ components:
           format: date-time
           readOnly: true
           nullable: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
       required:
-      - created_at
       - email
       - full_name
       - id
       - last_login
-      - password
-      - updated_at
       - username
   securitySchemes:
-    basicAuth:
+    jwtAuth:
       type: http
-      scheme: basic
-    cookieAuth:
-      type: apiKey
-      in: cookie
-      name: sessionid
+      scheme: bearer
+      bearerFormat: JWT

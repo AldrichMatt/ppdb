@@ -1,6 +1,0 @@
-$kind: http-request
-name: Facilities
-description: ""
-url: localhost:8000/api/facilities/
-method: POST
-order: 26007

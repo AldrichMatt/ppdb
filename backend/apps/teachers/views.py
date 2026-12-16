@@ -3,7 +3,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from rest_framework.permissions import AllowAny
 
-from apps.core.permissions import PublicReadOnlyOrAdmin, IsAdmin
+from apps.core.permissions import IsAdminOrReadOnly, IsAdmin
 
 from .models import Teachers
 from .serializers import TeacherSerializer

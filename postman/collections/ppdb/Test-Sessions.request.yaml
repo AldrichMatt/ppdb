@@ -1,5 +1,0 @@
-$kind: http-request
-description: ""
-url: localhost:8000/api/test-sessions/
-method: GET
-order: 4000
