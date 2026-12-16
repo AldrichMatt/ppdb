@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from rest_framework.viewsets import ModelViewSet
 
-from apps.core.permissions import PublicReadOnlyOrAdmin
+from apps.core.permissions import IsAdminOrReadOnly
 
 from .models import Content
 from .serializers import ContentSerializer
@@ -13,7 +13,7 @@ class ContentViewSet(ModelViewSet):
 
     
     #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
-    permission_classes = [PublicReadOnlyOrAdmin]  # Allow any user to access this viewset
+    permission_classes = [IsAdminOrReadOnly]  # Allow any user to access this viewset
 
     search_fields = [
         'type',

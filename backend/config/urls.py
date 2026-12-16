@@ -24,6 +24,9 @@ from drf_spectacular.views import (
 urlpatterns = [
     path('admin/', admin.site.urls),
 
+    #Authentication
+    path('api/auth/', include('apps.auth.urls')),
+
     #API(s)
     path('api/', include('apps.activity_logs.urls')),
     path('api/', include('apps.categories.urls')),

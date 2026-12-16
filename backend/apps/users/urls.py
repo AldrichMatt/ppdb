@@ -1,6 +1,6 @@
 from rest_framework.routers import DefaultRouter
 
-from .views import UserViewSet
+from .views import UserViewSet, CurrentUserView
 
 router = DefaultRouter()
 router.register(

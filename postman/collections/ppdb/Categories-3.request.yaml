@@ -1,6 +1,0 @@
-$kind: http-request
-name: Categories
-description: ""
-url: localhost:8000/api/categories/
-method: POST
-order: 17000

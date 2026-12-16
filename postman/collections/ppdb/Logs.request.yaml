@@ -1,5 +1,0 @@
-$kind: http-request
-description: ""
-url: localhost:8000/api/logs/
-method: GET
-order: 15021

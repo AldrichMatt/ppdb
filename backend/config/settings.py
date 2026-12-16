@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from datetime import timedelta
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -47,6 +48,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'drf_spectacular',
+
+    'rest_framework_simplejwt.token_blacklist',
 
     'apps.activity_logs.apps.ActivityLogsConfig',
     'apps.categories.apps.CategoriesConfig',
@@ -170,6 +173,24 @@ SPECTACULAR_SETTINGS = {
     'SERVE_INCLUDE_SCHEMA': False,
 }
 
+# Konfigurasi AUTH_USER_MODEL
+# Konfigurasi untuk AbstractUser
+AUTH_USER_MODEL = 'users.User'
+
+# Konfigurasi SimpleJWT
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+
+    'ROTATE_REFRESH_TOKENS': True,
+
+    'BLACKLIST_AFTER_ROTATION': True,
+
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
 # REST Framework
 # https://www.django-rest-framework.org/api-guide/settings/
 
@@ -184,8 +205,7 @@ REST_FRAMEWORK = {
         'drf_spectacular.openapi.AutoSchema',
 
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.SessionAuthentication',
-        'rest_framework.authentication.BasicAuthentication',
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
 
     'EXCEPTION_HANDLER': 'apps.core.exceptions.custom_exception_handler',
@@ -198,7 +218,5 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         # is_authenticated digunakan untuk endpoint yang membutuhkan autentikasi
         'rest_framework.permissions.IsAuthenticated',
-        # allowany digunakan untuk endpoint publik
-        # 'rest_framework.permissions.AllowAny',
     ],
 }

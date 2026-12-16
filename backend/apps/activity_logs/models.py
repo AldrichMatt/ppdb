@@ -1,8 +1,14 @@
 from django.db import models
+from django.conf import settings
 
 # Create your models here.
 class Logs(models.Model):
-    user = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, 
+        on_delete=models.CASCADE, 
+        null=True, 
+        blank=True
+    )
     action = models.CharField(max_length=255)
     object_type = models.CharField(max_length=50)
     object_id = models.PositiveIntegerField()

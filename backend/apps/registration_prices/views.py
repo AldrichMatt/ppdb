@@ -2,7 +2,7 @@ from django.shortcuts import render
 from rest_framework.viewsets import ModelViewSet
 
 from rest_framework.permissions import AllowAny
-from apps.core.permissions import PublicReadOnlyOrAdmin, IsAdmin
+from apps.core.permissions import IsAdminOrReadOnly, IsAdmin
 
 from .models import Prices
 from .serializers import PricesSerializer
@@ -13,7 +13,7 @@ class PricesViewSet(ModelViewSet):
     serializer_class = PricesSerializer
 
     #CHANGE THIS PERMISSION LATER WHEN JWT IS IMPLEMENTED
-    permission_classes = [PublicReadOnlyOrAdmin]  # Allow any user to access this viewset
+    permission_classes = [IsAdminOrReadOnly]  # Allow any user to access this viewset
 
     search_fields = [
         'registration__academic_year',
