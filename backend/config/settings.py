@@ -29,15 +29,26 @@ load_dotenv(BASE_DIR / '.env')  # Load environment variables from .env file
 SECRET_KEY = os.getenv("DJANGO_SECRET", "your-default-secret-key")  # Use a default value for development if not set in .env
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        'DJANGO_ALLOWED_HOSTS',
+        'localhost,127.0.0.1'
+    ).split(',')
+    if host.strip()
+]
 
 # SECURITY WARNING = change to specific CORS_ALLOWES_ORIGINS addresses in production!
 CORS_ALLOWED_ORIGINS = [
-    'http://localhost:3000'
+    origin.strip()
+    for origin in os.getenv(
+        'CORS_ALLOWED_ORIGINS',
+        ''
+    ).split(',')
+    if origin.strip()
 ]
-CORS_ALLOW_ALL_ORIGINS = True
 
 
 # Application definition
