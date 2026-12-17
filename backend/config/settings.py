@@ -14,6 +14,7 @@ import os
 from dotenv import load_dotenv
 from pathlib import Path
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -26,13 +27,34 @@ load_dotenv(BASE_DIR / '.env')  # Load environment variables from .env file
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_SECRET", "your-default-secret-key")  # Use a default value for development if not set in .env
+SECRET_KEY = os.getenv("DJANGO_SECRET")  # Use a default value for development if not set in .env
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET belum dikonfigurasi."
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = []
+# Populate with Backend's server address
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        'DJANGO_ALLOWED_HOSTS',
+        'localhost,127.0.0.1'
+    ).split(',')
+    if host.strip()
+]
 
+# Populate with Frontend's server address
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        'CORS_ALLOWED_ORIGINS',
+        ''
+    ).split(',')
+    if origin.strip()
+]
 
 # Application definition
 
