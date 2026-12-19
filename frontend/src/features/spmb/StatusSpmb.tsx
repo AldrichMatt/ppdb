@@ -26,12 +26,13 @@ export function TombolDaftar({
 /** Kartu "Status periode" di bagian atas halaman Info SPMB. */
 export function KartuPeriode() {
   const dibuka = useSpmbDibuka();
-  const { pengaturan: p, memuat } = usePengaturanSpmb();
+  const { pengaturan: p, memuat, galat, belumDiatur } = usePengaturanSpmb();
+  const tanpaJadwal = belumDiatur || !!galat || !p.buka || !p.tutup;
   return (
     <Card
       className={cn(
         "flex flex-[0_1_340px] flex-col gap-2.5 p-6 max-sm:basis-full",
-        memuat && "*:invisible",
+        memuat && !belumDiatur && !galat && "*:invisible",
       )}
     >
       <div className="text-[13px] font-bold text-muted">STATUS PERIODE</div>
@@ -41,9 +42,16 @@ export function KartuPeriode() {
         {dibuka ? "Pendaftaran dibuka" : "Pendaftaran ditutup"}
       </div>
       <div className="text-sm leading-relaxed text-muted">
-        Pendaftaran online: {tanggalPanjang(p.buka)} – {tanggalPanjang(p.tutup)}
-        <br />
-        Kuota: {p.kuota} siswa
+        {tanpaJadwal ? (
+          "Jadwal periode berikutnya belum diumumkan."
+        ) : (
+          <>
+            Pendaftaran online: {tanggalPanjang(p.buka)} –{" "}
+            {tanggalPanjang(p.tutup)}
+            <br />
+            Kuota: {p.kuota} siswa
+          </>
+        )}
       </div>
     </Card>
   );
@@ -52,10 +60,15 @@ export function KartuPeriode() {
 /** Kotak emas di bagian bawah Beranda. */
 export function AjakanBeranda() {
   const dibuka = useSpmbDibuka();
-  const { pengaturan: p, memuat } = usePengaturanSpmb();
+  const { pengaturan: p, memuat, galat, belumDiatur } = usePengaturanSpmb();
   return (
     <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-gold p-8 md:p-11">
-      <div className={cn("flex-[1_1_480px]", memuat && "invisible")}>
+      <div
+        className={cn(
+          "flex-[1_1_480px]",
+          memuat && !belumDiatur && !galat && "invisible",
+        )}
+      >
         <h2 className="font-serif text-2xl text-brand-dark md:text-[32px] md:leading-tight">
           Pra-pendaftaran SPMB dibuka setiap Juli–September
         </h2>
@@ -81,10 +94,15 @@ export function AjakanBeranda() {
 /** Kotak emas di bagian bawah halaman Info SPMB. */
 export function AjakanSpmb() {
   const dibuka = useSpmbDibuka();
-  const { pengaturan: p, memuat } = usePengaturanSpmb();
+  const { pengaturan: p, memuat, galat, belumDiatur } = usePengaturanSpmb();
   return (
     <div className="flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-gold p-8 md:p-10">
-      <div className={cn("flex-[1_1_460px]", memuat && "invisible")}>
+      <div
+        className={cn(
+          "flex-[1_1_460px]",
+          memuat && !belumDiatur && !galat && "invisible",
+        )}
+      >
         <h2 className="font-serif text-[28px] leading-tight text-brand-dark">
           {dibuka ? "Pendaftaran sudah dibuka" : "Pendaftaran belum dibuka"}
         </h2>

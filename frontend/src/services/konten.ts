@@ -1,9 +1,9 @@
 "use client";
 
-import { jenisKonten, PROFIL } from "@/data/jenis-konten";
+import { jenisKonten } from "@/data/jenis-konten";
 import { useKoleksi } from "./koleksi";
-import { catatLog, koleksiKonten } from "./data";
-import type { JenisId, Konten } from "./tipe";
+import { koleksiKonten, koleksiProfil } from "./data";
+import type { JenisDaftar, Konten, ProfilSekolah } from "./tipe";
 import { useSekarang } from "./waktu";
 
 export const terjadwal = (k: Konten, sekarang: number | null) =>
@@ -17,10 +17,9 @@ const pakaiUrutan = new Set(
 );
 
 /** Urutan tampil untuk jenis yang punya urutan, selain itu yang terbaru dulu. */
-export function urutkan(jenis: JenisId, daftar: Konten[]) {
-  if (jenis === "profil") return daftar;
+export function urutkan(jenis: JenisDaftar, daftar: Konten[]) {
   if (jenis === "agenda")
-    // Agenda tanpa tanggal (contoh) di akhir, sisanya dari tanggal terdekat.
+    // Agenda tanpa tanggal di akhir, sisanya dari tanggal terdekat.
     return daftar.toSorted((a, b) =>
       (a.tambahan || "9999").localeCompare(b.tambahan || "9999"),
     );
@@ -37,7 +36,7 @@ export function urutkan(jenis: JenisId, daftar: Konten[]) {
 }
 
 /** Konten yang boleh dilihat pengunjung: terbit dan jadwalnya sudah tiba. */
-export function useKontenTerbit(jenis: JenisId) {
+export function useKontenTerbit(jenis: JenisDaftar) {
   const { data, memuat, galat } = useKoleksi(koleksiKonten[jenis]);
   const sekarang = useSekarang();
   const terbit = data.filter(
@@ -51,35 +50,25 @@ export function useKontenTerbit(jenis: JenisId) {
   };
 }
 
-/** Satu bagian halaman Profil, mis. useProfil("visi"). */
-export function useProfil(bagian: keyof typeof PROFIL) {
-  const { data, memuat } = useKoleksi(koleksiKonten.profil);
-  const isi = data.find((k) => k.id === PROFIL[bagian]);
-  return { isi: isi?.isi ?? "", foto: isi?.foto ?? null, memuat };
+/** Profil sekolah (satu baris). profil null bila belum diisi di server. */
+export function useProfil() {
+  const { data, memuat, galat } = useKoleksi(koleksiProfil);
+  return {
+    profil: (data[0] ?? null) as ProfilSekolah | null,
+    memuat,
+    galat,
+    cobaLagi: koleksiProfil.cobaLagi,
+  };
 }
 
-function aksiSimpan(lama: Konten | null, baru: Konten) {
-  if (baru.status !== lama?.status) {
-    if (baru.status === "Terbit") return "Terbitkan konten";
-    if (baru.status === "Arsip") return "Arsipkan konten";
-  }
-  return lama ? "Ubah konten" : "Tambah konten";
-}
-
-const label = (jenis: JenisId, k: Konten) =>
-  `${jenisKonten.find((j) => j.kunci === jenis)?.label} “${k.judul}”`;
-
-export async function simpanKonten(
-  jenis: JenisId,
+export const simpanKonten = (
+  jenis: JenisDaftar,
   konten: Konten,
   lama: Konten | null,
-) {
-  const hasil = await koleksiKonten[jenis].simpan(konten, !lama);
-  await catatLog(aksiSimpan(lama, hasil), label(jenis, hasil));
-  return hasil;
-}
+) => koleksiKonten[jenis].simpan(konten, !lama);
 
-export async function hapusKonten(jenis: JenisId, konten: Konten) {
-  await koleksiKonten[jenis].hapus(konten.id);
-  await catatLog("Hapus konten", label(jenis, konten));
-}
+export const hapusKonten = (jenis: JenisDaftar, konten: Konten) =>
+  koleksiKonten[jenis].hapus(konten.id);
+
+export const simpanProfil = (profil: ProfilSekolah) =>
+  koleksiProfil.simpan(profil, !profil.id);

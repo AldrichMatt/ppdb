@@ -24,13 +24,24 @@ export function FotoBanner({ className }: { className?: string }) {
 }
 
 export function FotoKepala({ className }: { className?: string }) {
-  const { foto, memuat } = useProfil("sambutan");
+  const { profil, memuat } = useProfil();
+  const foto = profil?.fotoKepala;
   return (
     <Placeholder
       label={foto ? "Foto kepala sekolah" : "[Foto kepala sekolah]"}
       src={foto?.src}
       className={cn(memuat && "invisible", className)}
     />
+  );
+}
+
+export function NamaKepala({ className }: { className?: string }) {
+  const { profil, memuat } = useProfil();
+  if (!memuat && !profil?.kepalaSekolah) return null;
+  return (
+    <p className={cn(memuat && "invisible", className)}>
+      {profil?.kepalaSekolah ?? "\u00a0"}
+    </p>
   );
 }
 

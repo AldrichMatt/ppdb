@@ -44,7 +44,7 @@ export default function BeritaTabs() {
 const PER_HALAMAN = 9;
 
 const ketBerita = (b: Konten) =>
-  `${tanggalPanjang(tanggalWib(b.terbitPada ?? b.diubah))} · oleh ${b.penulis}`;
+  tanggalPanjang(tanggalWib(b.terbitPada ?? b.diubah));
 
 function DaftarBerita() {
   const { data, ...keadaan } = useKontenTerbit("berita");

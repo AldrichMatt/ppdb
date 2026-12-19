@@ -1,18 +1,6 @@
 import { bulanTahun } from "@/lib/format";
 import type { KodeBiaya, PengaturanSpmb } from "@/services/tipe";
 
-// Nilai awal pengaturan SPMB (lihat data/awal.ts).
-export const periodeAwal = {
-  aktif: true,
-  tahunAjaran: "2027/2028",
-  buka: "2026-10-01",
-  tutup: "2026-10-30",
-  kuota: 40,
-};
-
-export const googleForm =
-  "https://docs.google.com/forms/d/e/1FAIpQLSeKhLJ4vhmLIQsuE6bzX1A9oJEY5jTv3OLV3rWurWphPSz4LA/viewform?embedded=true";
-
 const TOLERANSI_AWAL = {
   acuan: "2027-07-30",
   bulan: 6 * 12 + 6,
@@ -138,16 +126,6 @@ export const alur: TahapSpmb[] = [
     ],
   },
 ];
-
-// Nominal biaya awal (rupiah). Admin mengubahnya di Pengaturan SPMB.
-export const nominal: Record<KodeBiaya, number> = {
-  pendaftaran: 150_000,
-  psikotes: 400_000,
-  pangkalPutra: 9_700_000,
-  pangkalPutri: 9_950_000,
-  nafaqah: 575_000,
-  kegiatan: 2_675_000,
-};
 
 export type KartuBiaya = {
   judul: string;

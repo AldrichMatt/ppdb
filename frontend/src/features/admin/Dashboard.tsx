@@ -4,25 +4,25 @@ import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { AdminJudul, Bar, Panel } from "@/components/AdminUi";
 import { ButtonLink } from "@/components/ui/Button";
-import { jenisKonten } from "@/data/jenis-konten";
-import { jumlahStatus, urutanStatus } from "@/data/pendaftar";
 import GalatSpmb from "@/features/spmb/GalatSpmb";
 import { cn } from "@/lib/cn";
-import { tanggalPanjang, tanggalWib } from "@/lib/format";
-import { koleksiKonten } from "@/services/data";
-import { useKoleksi } from "@/services/koleksi";
+import { tanggalPanjang, tanggalWib, waktuPendek } from "@/lib/format";
+import { jenisDaftar, koleksiKonten, muatanKunjungan, muatanRingkasan } from "@/services/data";
+import { useKoleksi, useMuatan } from "@/services/koleksi";
 import { useKontenTerbit } from "@/services/konten";
+import { urutanStatus } from "@/services/peta-ppdb";
+import { useSesi } from "@/services/sesi";
 import {
-  jumlahTerisi,
-  usePendaftar,
+  terisiSesi,
   usePengaturanSpmb,
+  useRingkasan,
   useSpmbDibuka,
 } from "@/services/spmb";
 import type { Konten } from "@/services/tipe";
 import { useSekarang } from "@/services/waktu";
+import BelumTersedia from "./BelumTersedia";
 import GrafikKunjungan from "./GrafikKunjungan";
 import { BukaSpreadsheet, TombolSinkron } from "./TombolSpreadsheet";
-import { useSpreadsheet } from "./useSpreadsheet";
 
 const tanpaLangganan = () => () => {};
 const hariIni = () =>
@@ -36,7 +36,8 @@ const hariIni = () =>
 
 export default function Dashboard() {
   const dibuka = useSpmbDibuka();
-  const { memuat } = usePengaturanSpmb();
+  const { siap } = usePengaturanSpmb();
+  const { pengguna } = useSesi();
   // Tanggal hanya dihitung di browser supaya tidak ikut tersimpan di HTML statis.
   const tanggal = useSyncExternalStore(tanpaLangganan, hariIni, () => null);
 
@@ -45,16 +46,16 @@ export default function Dashboard() {
       <AdminJudul
         atas={
           <>
-            {tanggal && `${tanggal} · `}Masuk sebagai <b>Admin utama</b>
+            {tanggal && `${tanggal} · `}Panel admin website sekolah
           </>
         }
-        judul="Selamat datang, Admin Utama"
+        judul={`Selamat datang${pengguna ? `, ${pengguna.nama}` : ""}`}
       >
         <ButtonLink href="/admin/konten">+ Tulis berita</ButtonLink>
         {dibuka && <BukaSpreadsheet variant="outline" />}
       </AdminJudul>
-      <GalatSpmb />
-      {!memuat && (dibuka ? <RingkasanBuka /> : <RingkasanTutup />)}
+      <GalatSpmb admin />
+      {siap && (dibuka ? <RingkasanBuka /> : <RingkasanTutup />)}
       <GrafikKunjungan />
     </>
   );
@@ -65,8 +66,8 @@ export default function Dashboard() {
 function useSemuaKonten() {
   const hasil: Konten[] = [];
   let memuat = false;
-  for (const { kunci } of jenisKonten) {
-    // eslint-disable-next-line react-hooks/rules-of-hooks -- jenisKonten konstan
+  for (const kunci of jenisDaftar) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- jenisDaftar konstan
     const k = useKoleksi(koleksiKonten[kunci]);
     hasil.push(...k.data);
     memuat ||= k.memuat;
@@ -75,33 +76,40 @@ function useSemuaKonten() {
 }
 
 function RingkasanTutup() {
-  const { pengaturan: p } = usePengaturanSpmb();
+  const { pengaturan: p, ada } = usePengaturanSpmb();
   const { semua, memuat } = useSemuaKonten();
   const { data: berita } = useKontenTerbit("berita");
+  const kunjungan = useMuatan(muatanKunjungan);
   const sekarang = useSekarang();
   const bulanIni = sekarang === null ? "" : tanggalWib(sekarang).slice(0, 7);
   const jumlah = (status: Konten["status"]) =>
     semua.filter((k) => k.status === status).length;
+  const kunjunganBulanIni = kunjungan.data?.at(-1)?.jumlah;
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-5">
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="rounded-full bg-idle-soft px-2.5 py-0.5 text-xs font-bold text-idle">
-            SPMB ditutup
-          </span>
-          <span>
-            Periode {p.tahunAjaran}: {tanggalPanjang(p.buka)} –{" "}
-            {tanggalPanjang(p.tutup)}. Cek rincian biaya, sesi tes, dan link
-            grup WA sebelum dibuka.
-          </span>
+      {ada && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-5">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="rounded-full bg-idle-soft px-2.5 py-0.5 text-xs font-bold text-idle">
+              SPMB ditutup
+            </span>
+            <span>
+              Periode {p.tahunAjaran || "baru"}
+              {p.buka && p.tutup
+                ? `: ${tanggalPanjang(p.buka)} – ${tanggalPanjang(p.tutup)}`
+                : ""}
+              . Cek rincian biaya, sesi tes, dan link grup WA sebelum dibuka.
+            </span>
+          </div>
+          <Link
+            href="/admin/ppdb/pengaturan"
+            className="text-sm font-semibold underline-offset-4 hover:underline"
+          >
+            Siapkan pengaturan →
+          </Link>
         </div>
-        <Link
-          href="/admin/ppdb/pengaturan"
-          className="text-sm font-semibold underline-offset-4 hover:underline"
-        >
-          Siapkan pengaturan →
-        </Link>
-      </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <Angka
@@ -127,7 +135,12 @@ function RingkasanTutup() {
           nilai={jumlah("Arsip")}
           ket="semua jenis konten"
         />
-        <Angka judul="Kunjungan bulan ini" nilai={275} ket="halaman publik" />
+        <Angka
+          memuat={kunjungan.memuat && !kunjungan.data}
+          judul="Kunjungan bulan ini"
+          nilai={kunjunganBulanIni ?? "–"}
+          ket={kunjungan.galat ? "belum dapat dimuat" : "halaman publik"}
+        />
       </div>
     </>
   );
@@ -136,13 +149,15 @@ function RingkasanTutup() {
 /* ---------- SPMB dibuka ---------- */
 function RingkasanBuka() {
   const { pengaturan: p } = usePengaturanSpmb();
-  const pendaftar = usePendaftar();
-  const { memuat, waktu, sinkronkan } = useSpreadsheet();
-  const diterima = jumlahStatus(pendaftar, "Diterima");
-  const terbanyak = Math.max(
-    1,
-    ...urutanStatus.map((s) => jumlahStatus(pendaftar, s.nama)),
-  );
+  const r = useRingkasan();
+  const data = r.data;
+  const memuat = r.memuat && !data;
+  const kosong = !data;
+  const diterima = data?.diterima ?? 0;
+  const per = (nama: (typeof urutanStatus)[number]["nama"]) =>
+    data?.perStatus[nama] ?? 0;
+  const terbanyak = Math.max(1, ...urutanStatus.map((s) => per(s.nama)));
+  const angka = (n: number | undefined) => (kosong ? "–" : (n ?? 0));
 
   return (
     <>
@@ -156,36 +171,53 @@ function RingkasanBuka() {
             {tanggalPanjang(p.buka)} – {tanggalPanjang(p.tutup)}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3.5">
-          <span className="text-[13px] text-muted">
-            {memuat
-              ? "Memuat data Spreadsheet…"
-              : `Data Spreadsheet disinkronkan ${waktu}`}
-          </span>
-          <TombolSinkron size="sm" memuat={memuat} onClick={sinkronkan} />
-        </div>
+        {!r.belumAda && (
+          <div className="flex flex-wrap items-center gap-3.5">
+            <span className="text-[13px] text-muted">
+              {r.memuat
+                ? "Memuat data Spreadsheet…"
+                : data?.diperbarui
+                  ? `Data Spreadsheet per ${waktuPendek(data.diperbarui)}`
+                  : ""}
+            </span>
+            <TombolSinkron
+              size="sm"
+              memuat={r.memuat}
+              onClick={() => muatanRingkasan.muatUlang(true)}
+            />
+          </div>
+        )}
       </div>
+
+      {r.galat && (
+        <BelumTersedia
+          belumAda={r.belumAda}
+          judul="Ringkasan pendaftar"
+          pesan={r.galat}
+          cobaLagi={() => muatanRingkasan.muatUlang(false)}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <Angka
           memuat={memuat}
           judul="Total pendaftar"
-          nilai={pendaftar.length}
-          ket="+0 hari ini"
+          nilai={angka(data?.total)}
+          ket={kosong ? "belum tersedia" : `+${data.hariIni} hari ini`}
         />
         <Angka
           memuat={memuat}
           judul="Kuota diterima"
           nilai={
             <>
-              {diterima}{" "}
+              {angka(diterima)}{" "}
               <span className="text-lg text-muted">/ {p.kuota}</span>
             </>
           }
           ket={
             <>
               <span className="mt-1 mb-1.5 block">
-                <Bar persen={Math.min(100, (diterima / p.kuota) * 100)} />
+                <Bar persen={Math.min(100, (diterima / Math.max(1, p.kuota)) * 100)} />
               </span>
               sisa {Math.max(0, p.kuota - diterima)} kursi
             </>
@@ -194,7 +226,7 @@ function RingkasanBuka() {
         <Angka
           memuat={memuat}
           judul="Flag usia kurang"
-          nilai={pendaftar.filter((x) => x.usiaKurang).length}
+          nilai={angka(data?.flagUsia)}
           ket="Tinjau pendaftar →"
           href="/admin/ppdb/pendaftar"
           peringatan
@@ -202,7 +234,7 @@ function RingkasanBuka() {
         <Angka
           memuat={memuat}
           judul="Menunggu bayar formulir"
-          nilai={jumlahStatus(pendaftar, "Terdaftar")}
+          nilai={angka(data?.perStatus.Terdaftar)}
           ket="status Terdaftar"
         />
       </div>
@@ -219,20 +251,17 @@ function RingkasanBuka() {
             </Link>
           </div>
           {urutanStatus.map((s) => {
-            const n = jumlahStatus(pendaftar, s.nama);
+            const n = per(s.nama);
             return (
               <div
                 key={s.nama}
-                title={`${s.nama}: ${n} pendaftar`}
+                title={kosong ? undefined : `${s.nama}: ${n} pendaftar`}
                 className="grid grid-cols-[110px_1fr_28px] items-center gap-3 text-sm md:grid-cols-[130px_1fr_40px]"
               >
                 <span>{s.nama}</span>
-                <Bar
-                  persen={memuat ? 0 : (n / terbanyak) * 100}
-                  warna={s.warna}
-                />
+                <Bar persen={kosong ? 0 : (n / terbanyak) * 100} warna={s.warna} />
                 <span className="text-right font-bold text-brand-dark tabular-nums">
-                  {memuat ? "–" : n}
+                  {kosong ? "–" : n}
                 </span>
               </div>
             );
@@ -243,23 +272,23 @@ function RingkasanBuka() {
           <h2 className="text-base text-brand-dark">
             Isi sesi psikotes & wawancara
           </h2>
-          {p.sesi.map((s) => (
-            <div key={s.id} className="flex flex-col gap-1.5">
-              <div className="flex justify-between text-sm">
-                <span className="font-semibold">{s.nama}</span>
-                <span className="font-bold text-brand-dark tabular-nums">
-                  {memuat ? "–" : jumlahTerisi(pendaftar, s.id)} / {s.kapasitas}
-                </span>
+          {p.sesi.length === 0 && (
+            <p className="text-sm text-muted">Belum ada sesi tes.</p>
+          )}
+          {p.sesi.map((s) => {
+            const terisi = terisiSesi(data, s.kode);
+            return (
+              <div key={s.id} className="flex flex-col gap-1.5">
+                <div className="flex justify-between text-sm">
+                  <span className="font-semibold">{s.nama}</span>
+                  <span className="font-bold text-brand-dark tabular-nums">
+                    {terisi ?? "–"} / {s.kapasitas}
+                  </span>
+                </div>
+                <Bar persen={((terisi ?? 0) / Math.max(1, s.kapasitas)) * 100} />
               </div>
-              <Bar
-                persen={
-                  memuat
-                    ? 0
-                    : (jumlahTerisi(pendaftar, s.id) / s.kapasitas) * 100
-                }
-              />
-            </div>
-          ))}
+            );
+          })}
           <Link
             href="/admin/ppdb/pengaturan"
             className="text-sm font-semibold underline-offset-4 hover:underline"

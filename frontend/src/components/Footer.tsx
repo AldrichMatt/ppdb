@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { sekolah } from "@/data/sekolah";
+import { useKontak } from "@/features/kontak/useKontak";
 
 const tautan = [
   { href: "/profil", label: "Profil" },
@@ -8,6 +10,7 @@ const tautan = [
 ];
 
 export default function Footer() {
+  const sekolah = useKontak();
   return (
     <footer className="mt-20 border-t-4 border-gold bg-brand-dark text-sage">
       <div className="mx-auto grid max-w-[1200px] gap-8 px-4 pt-14 pb-10 sm:grid-cols-2 md:px-8 lg:grid-cols-3">
@@ -15,7 +18,7 @@ export default function Footer() {
           <div className="font-serif text-xl font-bold text-white">
             {sekolah.nama}
           </div>
-          <p className="mt-1 max-w-xs text-sm leading-7">
+          <p className="mt-1 max-w-xs text-sm leading-7 wrap-anywhere">
             {sekolah.alamat}
             <br />
             <a
@@ -47,13 +50,13 @@ export default function Footer() {
           <span className="flex flex-col items-start text-sm leading-8">
             {sekolah.sosial.map((s) => (
               <a
-                key={s.nama}
+                key={s.url}
                 href={s.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sage underline-offset-2 hover:text-white hover:underline"
               >
-                {s.nama}: {s.akun}
+                {s.akun ? `${s.nama}: ${s.akun}` : s.nama}
                 <span className="sr-only"> (buka di tab baru)</span>
               </a>
             ))}

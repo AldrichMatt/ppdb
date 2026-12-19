@@ -64,12 +64,19 @@ export function Input({
   );
 }
 
-export function Textarea({ className, ...sisa }: ComponentProps<"textarea">) {
+export function Textarea({
+  galat,
+  className,
+  ...sisa
+}: ComponentProps<"textarea"> & { galat?: boolean }) {
   return (
     <textarea
+      aria-invalid={galat || undefined}
+      aria-describedby={galat && sisa.id ? `${sisa.id}-galat` : undefined}
       className={cn(
         gayaInput,
-        "border-line-strong py-2.5 leading-relaxed",
+        "py-2.5 leading-relaxed",
+        galat ? "border-danger" : "border-line-strong",
         className,
       )}
       {...sisa}

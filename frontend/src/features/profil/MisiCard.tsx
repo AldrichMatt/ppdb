@@ -9,16 +9,22 @@ import { useProfil } from "@/services/konten";
 const AWAL = 3;
 
 export default function MisiCard() {
-  const { isi, memuat } = useProfil("misi");
+  const { profil, memuat, galat } = useProfil();
   const [semua, setSemua] = useState(false);
-  // Di Kelola konten, satu baris = satu misi.
-  const misi = isi.split("\n").filter((m) => m.trim());
+  const misi = profil?.misi ?? [];
 
   return (
     <Card
       className={cn("flex flex-col gap-4 p-8 md:p-10", memuat && "*:invisible")}
     >
       <Eyebrow>Misi</Eyebrow>
+      {!memuat && misi.length === 0 && (
+        <p className="text-[15px] text-muted">
+          {galat
+            ? "Misi sekolah belum dapat dimuat dari server."
+            : "Misi sekolah belum diisi."}
+        </p>
+      )}
       <ol id="daftar-misi" className="flex flex-col gap-3.5">
         {(semua ? misi : misi.slice(0, AWAL)).map((m, i) => (
           <li

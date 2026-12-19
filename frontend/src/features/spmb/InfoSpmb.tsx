@@ -19,13 +19,15 @@ export function TahunAjaran({ strip = false }: { strip?: boolean }) {
 }
 
 export function Kuota() {
-  const { pengaturan: p, memuat } = usePengaturanSpmb();
+  const { pengaturan: p, memuat, galat, belumDiatur } = usePengaturanSpmb();
+  // Bila data tidak bisa dimuat, angka diganti tanda – supaya kalimat tetap utuh.
+  if (galat || belumDiatur) return <span>–</span>;
   return <span className={cn(memuat && "invisible")}>{p.kuota}</span>;
 }
 
 export function DaftarSyarat() {
-  const { pengaturan: p, memuat, galat } = usePengaturanSpmb();
-  if (galat) return <GalatSpmb className="mt-5.5" />;
+  const { pengaturan: p, memuat, galat, belumDiatur } = usePengaturanSpmb();
+  if (galat || belumDiatur) return <GalatSpmb className="mt-5.5" />;
   return (
     <div
       className={cn(
@@ -44,8 +46,8 @@ export function DaftarSyarat() {
 }
 
 export function DaftarBiaya() {
-  const { pengaturan: p, memuat, galat } = usePengaturanSpmb();
-  if (galat) return <GalatSpmb className="mt-6" />;
+  const { pengaturan: p, memuat, galat, belumDiatur } = usePengaturanSpmb();
+  if (galat || belumDiatur) return <GalatSpmb className="mt-6" />;
   return (
     <div
       className={cn("mt-6 grid gap-4 md:grid-cols-3", memuat && "invisible")}

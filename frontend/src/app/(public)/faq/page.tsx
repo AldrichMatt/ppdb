@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import { WhatsApp } from "@/components/Icons";
 import { Eyebrow } from "@/components/SectionTitle";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { sekolah } from "@/data/sekolah";
 import FaqAccordion from "@/features/faq/FaqAccordion";
+import KartuKontak from "@/features/kontak/KartuKontak";
 
 export const metadata: Metadata = { title: "FAQ & kontak" };
 
@@ -33,68 +30,7 @@ export default function FaqPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-stretch gap-5">
-          <Card className="flex min-w-0 flex-[1_1_360px] flex-col gap-3.5 p-7 text-[15px] leading-relaxed">
-            <div>
-              <b className="text-brand-dark">Alamat</b>
-              <br />
-              {sekolah.alamat}
-              <br />
-              <a
-                href={sekolah.maps}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold underline-offset-4 hover:underline"
-              >
-                Buka di Google Maps →<span className="sr-only"> (tab baru)</span>
-              </a>
-            </div>
-            <div>
-              <b className="text-brand-dark">WhatsApp Humas SPMB</b>
-              <br />
-              {sekolah.waHumas}
-            </div>
-            <div>
-              <b className="text-brand-dark">Jam layanan</b>
-              <br />
-              {sekolah.jamLayanan}
-            </div>
-            <div>
-              <b className="text-brand-dark">Media sosial</b>
-              <span className="flex flex-col items-start font-semibold">
-                {sekolah.sosial.map((s) => (
-                  <a
-                    key={s.nama}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline-offset-4 hover:underline"
-                  >
-                    {s.nama}: {s.akun}
-                    <span className="sr-only"> (buka di tab baru)</span>
-                  </a>
-                ))}
-              </span>
-            </div>
-            <ButtonLink
-              href={sekolah.waHumasLink}
-              luar
-              className="mt-1 self-start"
-            >
-              <WhatsApp size={20} /> Chat WhatsApp Humas
-            </ButtonLink>
-          </Card>
-
-          <div className="min-h-[340px] min-w-0 flex-[2_1_480px] overflow-hidden rounded-2xl border border-line ph">
-            <iframe
-              src={sekolah.mapsEmbed}
-              title="Peta lokasi SDIT Al-Hidayah Logam Bandung"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="block size-full min-h-[340px] border-0"
-            />
-          </div>
-        </div>
+        <KartuKontak />
       </section>
     </>
   );
