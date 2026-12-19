@@ -13,7 +13,8 @@ export default function TeksProfil({
   kutip?: boolean;
   className?: string;
 }) {
-  const { isi, memuat } = useProfil(bagian);
+  const { profil, memuat, galat } = useProfil();
+  const isi = profil?.[bagian] ?? "";
   return (
     <p
       className={cn(
@@ -22,7 +23,15 @@ export default function TeksProfil({
         className,
       )}
     >
-      {kutip && isi ? `“${isi}”` : isi}
+      {memuat
+        ? "\u00a0"
+        : isi
+          ? kutip
+            ? `“${isi}”`
+            : isi
+          : galat
+            ? "Informasi ini belum dapat dimuat dari server."
+            : "Informasi ini belum diisi sekolah."}
     </p>
   );
 }

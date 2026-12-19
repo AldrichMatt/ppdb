@@ -4,24 +4,25 @@ import { useState } from "react";
 import { AdminJudul, Bar, Th } from "@/components/AdminUi";
 import StatusBadge from "@/components/StatusBadge";
 import { gayaInput } from "@/components/ui/Field";
-import {
-  jumlahStatus,
-  ttl,
-  urutanStatus,
-  type StatusPendaftar,
-} from "@/data/pendaftar";
 import { cn } from "@/lib/cn";
-import { normalWa, tanggalPanjang } from "@/lib/format";
+import { normalWa, tanggalPanjang, waktuPendek } from "@/lib/format";
+import { muatanPendaftar, muatanRingkasan } from "@/services/data";
 import {
-  jumlahTerisi,
+  urutanStatus,
+  type Pendaftar,
+  type StatusPendaftar,
+} from "@/services/peta-ppdb";
+import {
+  terisiSesi,
   usePendaftar,
   usePengaturanSpmb,
-  type PendaftarLengkap,
+  useRingkasan,
 } from "@/services/spmb";
+import type { Sesi } from "@/services/tipe";
+import BelumTersedia from "./BelumTersedia";
 import { BukaSpreadsheet, TombolSinkron } from "./TombolSpreadsheet";
-import { useSpreadsheet } from "./useSpreadsheet";
 
-function cocok(p: PendaftarLengkap, kata: string) {
+function cocok(p: Pendaftar, kata: string) {
   if (!kata) return true;
   const k = kata.toLowerCase();
   const wa = normalWa(kata);
@@ -32,11 +33,23 @@ function cocok(p: PendaftarLengkap, kata: string) {
   );
 }
 
+/** Nama sesi dari kode di Spreadsheet. */
+const namaSesi = (sesi: Sesi[], kode: string) =>
+  kode ? (sesi.find((s) => s.kode === kode || s.id === kode)?.nama ?? kode) : "-";
+
 export default function DataPendaftar() {
   const { pengaturan } = usePengaturanSpmb();
   const { tahunAjaran, kuota } = pengaturan;
-  const pendaftar = usePendaftar();
-  const { memuat, waktu, sinkronkan } = useSpreadsheet();
+  const muatan = usePendaftar();
+  const ringkasan = useRingkasan();
+  const pendaftar = muatan.data ?? [];
+  const memuat = muatan.memuat && !muatan.data;
+  const sinkronkan = () => {
+    muatanPendaftar.muatUlang(true);
+    muatanRingkasan.muatUlang(false);
+  };
+  const jumlahStatus = (s: StatusPendaftar) =>
+    pendaftar.filter((p) => p.status === s).length;
   const [status, setStatus] = useState<StatusPendaftar | "Semua">("Semua");
   const [kata, setKata] = useState("");
   const [usiaKurang, setUsiaKurang] = useState(false);
@@ -49,14 +62,28 @@ export default function DataPendaftar() {
       cocok(p, kata.trim()),
   );
   const dipilih = tampil.find((p) => p.no === noPilih) ?? tampil[0];
-  const diterima = jumlahStatus(pendaftar, "Diterima");
+  const diterima = jumlahStatus("Diterima");
 
   return (
     <>
-      <AdminJudul atas={`SPMB ${tahunAjaran}`} judul="Data pendaftar">
-        <TombolSinkron memuat={memuat} onClick={sinkronkan} />
+      <AdminJudul
+        atas={tahunAjaran ? `SPMB ${tahunAjaran}` : "SPMB"}
+        judul="Data pendaftar"
+      >
+        {!muatan.belumAda && (
+          <TombolSinkron memuat={muatan.memuat} onClick={sinkronkan} />
+        )}
         <BukaSpreadsheet />
       </AdminJudul>
+
+      {muatan.galat && (
+        <BelumTersedia
+          judul="Data pendaftar"
+          pesan={muatan.galat}
+          belumAda={muatan.belumAda}
+          cobaLagi={() => muatanPendaftar.muatUlang(false)}
+        />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-mint-line bg-mint px-5 py-3.5">
         <div className="text-sm">
@@ -64,7 +91,11 @@ export default function DataPendaftar() {
             Sumber data: Google Form → Google Spreadsheet.
           </b>{" "}
           <span className="text-muted">
-            {memuat ? "Memuat data…" : `Terakhir disinkronkan ${waktu}.`}
+            {muatan.memuat
+              ? "Memuat data…"
+              : muatan.waktu
+                ? `Terakhir dimuat ${waktuPendek(new Date(muatan.waktu).toISOString())}.`
+                : ""}
           </span>
         </div>
         <div className="text-[13px] text-muted">
@@ -82,7 +113,9 @@ export default function DataPendaftar() {
             </span>
           </div>
           <Bar
-            persen={memuat ? 0 : Math.min(100, (diterima / kuota) * 100)}
+            persen={
+              memuat ? 0 : Math.min(100, (diterima / Math.max(1, kuota)) * 100)
+            }
             tinggi="h-2.5"
           />
         </div>
@@ -90,7 +123,7 @@ export default function DataPendaftar() {
           {pengaturan.sesi
             .map(
               (s) =>
-                `${s.nama} ${jumlahTerisi(pendaftar, s.id)}/${s.kapasitas}`,
+                `${s.nama} ${terisiSesi(ringkasan.data, s.kode) ?? "–"}/${s.kapasitas}`,
             )
             .join(" · ")}
         </div>
@@ -115,7 +148,7 @@ export default function DataPendaftar() {
             )}
           >
             {s} (
-            {s === "Semua" ? pendaftar.length : jumlahStatus(pendaftar, s)})
+            {s === "Semua" ? pendaftar.length : jumlahStatus(s)})
           </button>
         ))}
       </div>
@@ -201,7 +234,7 @@ export default function DataPendaftar() {
                           {p.usia}
                         </td>
                         <td className="px-3 py-3.5 whitespace-nowrap text-muted">
-                          {p.sesi?.nama ?? "-"}
+                          {namaSesi(pengaturan.sesi, p.sesi)}
                         </td>
                         <td className="px-3 py-3.5">
                           <StatusBadge label={p.status} />
@@ -213,30 +246,50 @@ export default function DataPendaftar() {
           </div>
           {!memuat && tampil.length === 0 && (
             <p className="px-3 py-8 text-center text-sm text-muted">
-              Tidak ada pendaftar yang cocok dengan filter ini.
+              {muatan.galat
+                ? "Data pendaftar belum dapat ditampilkan."
+                : pendaftar.length
+                  ? "Tidak ada pendaftar yang cocok dengan filter ini."
+                  : "Belum ada pendaftar."}
             </p>
           )}
           <div className="px-3 pt-2.5 text-xs text-muted">
-            *Nomor pendaftaran dan usia (per tanggal acuan{" "}
-            {tanggalPanjang(pengaturan.acuanUsia)}) dibuat otomatis oleh Apps Script di Spreadsheet.
+            *Nomor pendaftaran dan usia
+            {pengaturan.acuanUsia &&
+              ` (per tanggal acuan ${tanggalPanjang(pengaturan.acuanUsia)})`}{" "}
+            dibuat otomatis oleh Apps Script di Spreadsheet.
           </div>
         </section>
 
-        {!memuat && dipilih && <Rincian p={dipilih} kuota={kuota} />}
+        {!memuat && dipilih && (
+          <Rincian
+            p={dipilih}
+            kuota={kuota}
+            sesi={namaSesi(pengaturan.sesi, dipilih.sesi)}
+          />
+        )}
       </div>
     </>
   );
 }
 
-function Rincian({ p, kuota }: { p: PendaftarLengkap; kuota: number }) {
+function Rincian({
+  p,
+  kuota,
+  sesi,
+}: {
+  p: Pendaftar;
+  kuota: number;
+  sesi: string;
+}) {
   const isi = [
-    ["TTL", ttl(p)],
-    ["Usia acuan", p.usia],
-    ["Asal TK/RA", p.asalTk],
-    ["Ayah / Ibu", `${p.ayah} / ${p.ibu}`],
-    ["WhatsApp", p.wa],
-    ["Sesi tes", p.sesi?.nama ?? "-"],
-    ["Waktu daftar", p.waktuDaftar],
+    ["TTL", p.ttl || "-"],
+    ["Usia acuan", p.usia || "-"],
+    ["Asal TK/RA", p.asalTk || "-"],
+    ["Ayah / Ibu", p.orangTua || "-"],
+    ["WhatsApp", p.wa || "-"],
+    ["Sesi tes", sesi],
+    ["Waktu daftar", p.waktuDaftar || "-"],
   ];
 
   return (
@@ -258,7 +311,9 @@ function Rincian({ p, kuota }: { p: PendaftarLengkap; kuota: number }) {
           </div>
         ))}
       </dl>
-      <BukaSpreadsheet>Buka baris ini di Spreadsheet ↗</BukaSpreadsheet>
+      <BukaSpreadsheet href={p.barisUrl}>
+        {p.barisUrl ? "Buka baris ini di Spreadsheet ↗" : "Buka Spreadsheet ↗"}
+      </BukaSpreadsheet>
       <div className="flex flex-col gap-2.5 border-t border-line-soft pt-3.5 text-[13px] leading-normal">
         <h3 className="text-sm font-bold text-brand-dark">
           Yang diisi humas di Spreadsheet

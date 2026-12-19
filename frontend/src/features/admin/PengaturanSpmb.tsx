@@ -9,32 +9,41 @@ import { useToast } from "@/components/ui/Toast";
 import { useAksi } from "@/components/ui/useAksi";
 import { cn } from "@/lib/cn";
 import { ribuan } from "@/lib/format";
-import { modeScreenshot } from "@/lib/mode";
 import { tautanForm, tautanGrupWa } from "@/lib/tautan";
-import { idBaru, koleksiPengaturan, pakaiApi } from "@/services/data";
-import { useKoleksi } from "@/services/koleksi";
-import { jumlahTerisi, simpanPengaturan, usePendaftar } from "@/services/spmb";
+import {
+  simpanPengaturan,
+  terisiSesi,
+  usePengaturanSpmb,
+  useRingkasan,
+} from "@/services/spmb";
 import type { KodeBiaya, PengaturanSpmb, Sesi } from "@/services/tipe";
 
 export default function HalamanPengaturan() {
-  const keadaan = useKoleksi(koleksiPengaturan);
-  // Nilai tersimpan baru ada di browser, jadi formulir dipasang setelah dimuat.
-  if (!keadaan.memuat && !keadaan.galat && keadaan.data[0])
-    return <FormPengaturan awal={keadaan.data[0]} />;
+  const { pengaturan, ada, siap, galat, cobaLagi } = usePengaturanSpmb();
+  // Formulir dipasang setelah data server dimuat supaya isinya tidak tertimpa.
+  if (siap)
+    return (
+      <FormPengaturan key={pengaturan.id || "baru"} awal={pengaturan} baru={!ada} />
+    );
   return (
     <>
       <AdminJudul atas="SPMB" judul="Pengaturan SPMB" />
       <Muat
-        {...keadaan}
         data={[]}
-        cobaLagi={koleksiPengaturan.cobaLagi}
-        kosong="Pengaturan SPMB belum tersedia."
+        memuat={!galat}
+        galat={galat}
+        cobaLagi={cobaLagi}
+        kosong=""
       >
         {() => null}
       </Muat>
     </>
   );
 }
+
+let nomorSesi = 0;
+/** Id sementara untuk sesi yang belum tersimpan di server. */
+const idSementara = () => `baru-${Date.now().toString(36)}-${++nomorSesi}`;
 
 const daftarBiaya: { id: KodeBiaya; label: string }[] = [
   { id: "pendaftaran", label: "Biaya pendaftaran (formulir)" },
@@ -95,7 +104,7 @@ const bulat = (teks: string, min: number, maks: number) =>
   /^\d+$/.test(teks) && Number(teks) >= min && Number(teks) <= maks;
 
 /** Kunci = id elemen yang salah, supaya bisa langsung difokuskan. */
-function periksa(p: Isian, terisi: (id: string) => number) {
+function periksa(p: Isian, terisi: (s: IsianSesi) => number | null) {
   const salah: Record<string, string> = {};
   const [th1, th2] = p.tahunAjaran.trim().split("/").map(Number);
   if (!/^\d{4}\/\d{4}$/.test(p.tahunAjaran.trim()) || th2 !== th1 + 1)
@@ -114,8 +123,10 @@ function periksa(p: Isian, terisi: (id: string) => number) {
 
   p.sesi.forEach((s) => {
     const id = `sesi-${s.id}`;
-    const isi = terisi(s.id);
+    const isi = terisi(s) ?? 0;
     if (!s.nama.trim()) salah[`${id}-nama`] = "Nama sesi wajib diisi.";
+    else if (s.nama.trim().length < 3)
+      salah[`${id}-nama`] = "Nama sesi minimal 3 karakter.";
     else if (
       p.sesi.some(
         (x) =>
@@ -135,24 +146,36 @@ function periksa(p: Isian, terisi: (id: string) => number) {
   daftarBiaya.forEach(({ id }) => {
     if (!p.biaya[id]) salah[`atur-biaya-${id}`] = "Biaya wajib diisi.";
   });
-  if (tautanForm(p.googleForm) === null)
+  if (!p.googleForm.trim()) {
+    if (p.aktif)
+      salah["atur-form"] = "Wajib diisi sebelum pendaftaran dibuka.";
+  } else if (tautanForm(p.googleForm) === null)
     salah["atur-form"] =
       "Pakai tautan https://docs.google.com/forms/…/viewform.";
   if (tautanGrupWa(p.grupWa) === null)
     salah["atur-wa"] = "Pakai tautan https://chat.whatsapp.com/…";
+  if (p.spreadsheet.trim() && !/^https:\/\/docs\.google\.com\/spreadsheets\/\S+$/.test(p.spreadsheet.trim()))
+    salah["atur-sheet"] = "Pakai tautan https://docs.google.com/spreadsheets/…";
+  if (p.appsScript.trim() && !/^https:\/\/script\.google\.com\/\S+$/.test(p.appsScript.trim()))
+    salah["atur-script"] = "Pakai tautan https://script.google.com/macros/…/exec";
   return salah;
 }
 
-const contohTautan = (tautan: string) =>
-  modeScreenshot ? tautan : "Diisi setelah backend tersambung";
-
-function FormPengaturan({ awal }: { awal: PengaturanSpmb }) {
+function FormPengaturan({
+  awal,
+  baru,
+}: {
+  awal: PengaturanSpmb;
+  baru: boolean;
+}) {
   const toast = useToast();
   const { sibuk, jalankan } = useAksi();
-  const pendaftar = usePendaftar();
+  const ringkasan = useRingkasan();
   const [p, setP] = useState(() => keIsian(awal));
   const [galat, setGalat] = useState<Record<string, string>>({});
-  const terisi = (id: string) => jumlahTerisi(pendaftar, id);
+  // Jumlah peserta per sesi dari Spreadsheet; null bila belum diketahui.
+  const terisi = (s: IsianSesi) =>
+    s.kode ? terisiSesi(ringkasan.data, s.kode) : 0;
 
   const ubah = (bagian: Partial<Isian>) => {
     setP({ ...p, ...bagian });
@@ -171,7 +194,9 @@ function FormPengaturan({ awal }: { awal: PengaturanSpmb }) {
     }
     // Pendaftar bisa memilih sesi ini dari tab lain setelah barisnya dihapus.
     const hilang = awal.sesi.find(
-      (s) => terisi(s.id) > 0 && !p.sesi.some((x) => x.id === s.id),
+      (s) =>
+        (terisiSesi(ringkasan.data, s.kode) ?? 0) > 0 &&
+        !p.sesi.some((x) => x.id === s.id),
     );
     if (hilang) {
       const kembali = { ...hilang, kapasitas: String(hilang.kapasitas) };
@@ -183,15 +208,20 @@ function FormPengaturan({ awal }: { awal: PengaturanSpmb }) {
       return;
     }
     void jalankan(async () => {
-      const hasil = await simpanPengaturan(awal, dariIsian(p));
+      const hasil = await simpanPengaturan(dariIsian(p));
       setP(keIsian(hasil));
-      toast("Pengaturan SPMB disimpan.");
+      toast(baru ? "Periode SPMB dibuat." : "Pengaturan SPMB disimpan.");
     });
   }
 
   return (
     <form noValidate onSubmit={kirim} className="flex flex-col gap-4.5">
       <AdminJudul atas="SPMB" judul="Pengaturan SPMB">
+        {baru && (
+          <span className="text-sm text-muted">
+            Periode SPMB belum ada di server. Lengkapi lalu simpan.
+          </span>
+        )}
         <Button type="submit" disabled={sibuk}>
           {sibuk ? "Menyimpan…" : "Simpan semua perubahan"}
         </Button>
@@ -342,7 +372,7 @@ function FormPengaturan({ awal }: { awal: PengaturanSpmb }) {
         <Field
           id="atur-form"
           label="Tautan Google Form pendaftaran"
-          petunjuk="Tempel tautan …/viewform dari tombol Kirim di Google Form; ?embedded=true ditambahkan otomatis."
+          petunjuk="Tempel tautan …/viewform dari tombol Kirim di Google Form; ?embedded=true ditambahkan otomatis. Wajib diisi sebelum pendaftaran dibuka."
           galat={galat["atur-form"]}
         >
           <Input
@@ -353,28 +383,41 @@ function FormPengaturan({ awal }: { awal: PengaturanSpmb }) {
             onChange={(e) => ubah({ googleForm: e.target.value })}
           />
         </Field>
-        <Field id="atur-sheet" label="Tautan Google Spreadsheet hasil formulir">
+        <Field
+          id="atur-sheet"
+          label="Tautan Google Spreadsheet hasil formulir"
+          petunjuk="Dipakai tombol Buka Spreadsheet di panel admin. Boleh dikosongkan."
+          galat={galat["atur-sheet"]}
+        >
           <Input
             id="atur-sheet"
-            disabled
-            placeholder={contohTautan("https://docs.google.com/spreadsheets/…")}
-            className="disabled:bg-mist"
+            type="url"
+            autoComplete="off"
+            placeholder="https://docs.google.com/spreadsheets/…"
+            value={p.spreadsheet}
+            galat={!!galat["atur-sheet"]}
+            onChange={(e) => ubah({ spreadsheet: e.target.value })}
           />
         </Field>
         <Field
           id="atur-script"
           label="URL Apps Script (penghubung website ↔ Spreadsheet)"
+          petunjuk="Demi keamanan, URL yang tersimpan tidak ditampilkan. Isi hanya bila ingin memasang atau mengganti."
+          galat={galat["atur-script"]}
         >
           <Input
             id="atur-script"
-            disabled
-            placeholder={contohTautan("https://script.google.com/macros/…")}
-            className="disabled:bg-mist"
+            type="url"
+            autoComplete="off"
+            placeholder="https://script.google.com/macros/…/exec"
+            value={p.appsScript}
+            galat={!!galat["atur-script"]}
+            onChange={(e) => ubah({ appsScript: e.target.value })}
           />
         </Field>
         <Catatan>
           Spreadsheet dan Apps Script membuka data pribadi pendaftar, jadi hanya
-          boleh disimpan di server. Data pendaftar tidak disimpan di database
+          disimpan di server. Data pendaftar tidak disimpan di database
           website; cek status, pilih sesi, dan dashboard membaca Spreadsheet
           lewat Apps Script.
         </Catatan>
@@ -410,12 +453,6 @@ function FormPengaturan({ awal }: { awal: PengaturanSpmb }) {
         </Catatan>
       </Bagian>
 
-      {!pakaiApi("spmb") && !modeScreenshot && (
-        <Catatan>
-          Pengaturan ini tersimpan di browser ini saja dan belum dikirim ke
-          Spreadsheet.
-        </Catatan>
-      )}
     </form>
   );
 }
@@ -429,7 +466,7 @@ function BagianSesi({
 }: {
   sesi: IsianSesi[];
   galat: Record<string, string>;
-  terisi: (id: string) => number;
+  terisi: (s: IsianSesi) => number | null;
   onUbah: (sesi: IsianSesi[]) => void;
 }) {
   const ubah = (id: string, bagian: Partial<IsianSesi>) =>
@@ -475,7 +512,8 @@ function BagianSesi({
             onUbah([
               ...sesi,
               {
-                id: idBaru(),
+                id: idSementara(),
+                kode: "",
                 nama: "",
                 tanggal: sesi.at(-1)?.tanggal ?? "",
                 mulai: "",
@@ -506,7 +544,7 @@ function BagianSesi({
           </thead>
           <tbody>
             {sesi.map((s) => {
-              const isi = terisi(s.id);
+              const isi = terisi(s);
               return (
                 <tr key={s.id} className="border-b border-line-soft align-top">
                   <td className="px-2 py-2">{kolom(s, "nama", "Nama sesi")}</td>
@@ -523,15 +561,15 @@ function BagianSesi({
                     {kolom(s, "kapasitas", "Kapasitas", "number")}
                   </td>
                   <td className="px-2 py-5 font-bold whitespace-nowrap text-brand-dark tabular-nums">
-                    {isi} / {s.kapasitas || 0}
+                    {isi ?? "–"} / {s.kapasitas || 0}
                   </td>
                   <td className="px-2 py-3.5 text-right">
                     <Button
                       variant="danger"
                       size="sm"
-                      disabled={isi > 0}
+                      disabled={(isi ?? 0) > 0}
                       title={
-                        isi > 0
+                        (isi ?? 0) > 0
                           ? "Sesi yang sudah berisi peserta tidak dapat dihapus"
                           : undefined
                       }
@@ -553,7 +591,8 @@ function BagianSesi({
       )}
       <Catatan>
         Sesi yang penuh otomatis tidak bisa dipilih pendaftar. Sesi yang sudah
-        berisi peserta tidak dapat dihapus.
+        berisi peserta tidak dapat dihapus. Kolom Terisi diambil dari
+        Spreadsheet; tanda – berarti jumlahnya belum dapat dimuat.
       </Catatan>
     </Bagian>
   );

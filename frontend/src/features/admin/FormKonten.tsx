@@ -6,12 +6,16 @@ import { Konfirmasi } from "@/components/ui/Dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { useAksi } from "@/components/ui/useAksi";
-import { namaJenis, type JenisKonten } from "@/data/jenis-konten";
+import {
+  MIN_JUDUL,
+  namaJenis,
+  type JenisKonten,
+} from "@/data/jenis-konten";
 import { cn } from "@/lib/cn";
 import { isoDariWib, jamWib, tanggalWib } from "@/lib/format";
-import { idBaru, statusTersedia } from "@/services/data";
+import { statusTersedia } from "@/services/data";
 import { hapusKonten, simpanKonten, terjadwal } from "@/services/konten";
-import type { Konten, StatusKonten } from "@/services/tipe";
+import type { JenisDaftar, Konten, StatusKonten } from "@/services/tipe";
 import UnggahFoto from "./UnggahFoto";
 
 function keterangan(status: StatusKonten, jenis: JenisKonten) {
@@ -26,6 +30,7 @@ function keterangan(status: StatusKonten, jenis: JenisKonten) {
 type Galat = {
   judul?: string;
   tambahan?: string;
+  email?: string;
   isi?: string;
   urutan?: string;
   tanggal?: string;
@@ -48,7 +53,8 @@ export default function FormKonten({
 }) {
   const toast = useToast();
   const { sibuk, jalankan } = useAksi();
-  const pilihanStatus = statusTersedia(jenis.kunci);
+  const kunci = jenis.kunci as JenisDaftar;
+  const pilihanStatus = statusTersedia(kunci);
   const nantinya = !!baris && terjadwal(baris, sekarang);
 
   const [status, setStatus] = useState<StatusKonten>(
@@ -61,16 +67,13 @@ export default function FormKonten({
 
   const { tambahan, isi } = jenis;
   const nama = namaJenis(jenis);
-  const pakaiFoto =
-    jenis.foto &&
-    (!jenis.foto.hanya || (!!baris && jenis.foto.hanya.includes(baris.id)));
   const lupakan = (k: keyof Galat) =>
     galat[k] && setGalat({ ...galat, [k]: undefined });
 
   async function simpan(konten: Konten, pesan: string) {
     let id = konten.id;
     const berhasil = await jalankan(async () => {
-      id = (await simpanKonten(jenis.kunci, konten, baris)).id;
+      id = (await simpanKonten(kunci, konten, baris)).id;
     });
     if (!berhasil) return;
     toast(pesan);
@@ -86,9 +89,17 @@ export default function FormKonten({
 
     const salah: Galat = {};
     if (!teks("judul")) salah.judul = `${jenis.labelJudul} wajib diisi.`;
+    else if (teks("judul").length < MIN_JUDUL)
+      salah.judul = `Minimal ${MIN_JUDUL} karakter.`;
     if (tambahan?.wajib && !teks("tambahan"))
       salah.tambahan = `${tambahan.label} wajib diisi.`;
+    if (jenis.email && !teks("email"))
+      salah.email = `${jenis.email.label} wajib diisi.`;
+    else if (jenis.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(teks("email")))
+      salah.email = "Isi alamat email yang benar, mis. nama@sekolah.sch.id.";
     if (isi?.wajib && !teks("isi")) salah.isi = `${isi.label} wajib diisi.`;
+    else if (isi?.min && teks("isi").length < isi.min)
+      salah.isi = `${isi.label} minimal ${isi.min} karakter.`;
     if (jenis.urutan && !/^\d{1,4}$/.test(teks("urutan")))
       salah.urutan = "Isi dengan angka bulat 0–9999.";
     const pakaiJadwal = jadwal && status === "Terbit";
@@ -115,14 +126,14 @@ export default function FormKonten({
 
     void simpan(
       {
-        id: baris?.id ?? idBaru(),
+        id: baris?.id ?? "",
         judul: teks("judul"),
         isi: isi ? teks("isi").replace(/\r\n/g, "\n") : "",
         tambahan: teks("tambahan"),
+        email: jenis.email ? teks("email") : "",
         status,
         urutan: jenis.urutan ? Number(teks("urutan")) : 0,
         foto,
-        penulis: baris?.penulis ?? "Admin Utama",
         terbitPada,
         diubah: kini.toISOString(),
         diarsipkan:
@@ -151,7 +162,7 @@ export default function FormKonten({
 
   async function hapus() {
     if (!baris) return;
-    const berhasil = await jalankan(() => hapusKonten(jenis.kunci, baris));
+    const berhasil = await jalankan(() => hapusKonten(kunci, baris));
     setKonfirmasi(false);
     if (!berhasil) return;
     toast(`${jenis.label} dihapus.`);
@@ -168,7 +179,7 @@ export default function FormKonten({
         <h2 className="text-[17px] text-brand-dark">
           {baris ? "Edit" : "Tambah"} {nama}
         </h2>
-        {baris && !jenis.tetap && (
+        {baris && (
           <div className="flex gap-2">
             {baris.status !== "Arsip" && pilihanStatus.includes("Arsip") && (
               <Button
@@ -198,7 +209,6 @@ export default function FormKonten({
           name="judul"
           maxLength={jenis.maksJudul}
           defaultValue={baris?.judul}
-          readOnly={jenis.tetap}
           galat={!!galat.judul}
           onChange={() => lupakan("judul")}
         />
@@ -217,7 +227,13 @@ export default function FormKonten({
               name="tambahan"
               defaultValue={baris?.tambahan}
             >
-              {tambahan.opsi.map((o) => (
+              {/* Kategori lama dari server tetap ada supaya tidak berubah diam-diam. */}
+              {[
+                ...tambahan.opsi,
+                ...(baris?.tambahan && !tambahan.opsi.includes(baris.tambahan)
+                  ? [baris.tambahan]
+                  : []),
+              ].map((o) => (
                 <option key={o}>{o}</option>
               ))}
             </Select>
@@ -235,6 +251,27 @@ export default function FormKonten({
         </Field>
       )}
 
+      {jenis.email && (
+        <Field
+          id="konten-email"
+          label={jenis.email.label}
+          petunjuk={jenis.email.petunjuk}
+          galat={galat.email}
+          className="max-w-sm"
+        >
+          <Input
+            id="konten-email"
+            name="email"
+            type="email"
+            autoComplete="off"
+            maxLength={254}
+            defaultValue={baris?.email}
+            galat={!!galat.email}
+            onChange={() => lupakan("email")}
+          />
+        </Field>
+      )}
+
       {isi && (
         <Field id="konten-isi" label={isi.label} galat={galat.isi}>
           <Textarea
@@ -242,14 +279,13 @@ export default function FormKonten({
             name="isi"
             rows={isi.baris}
             defaultValue={baris?.isi}
-            aria-invalid={!!galat.isi || undefined}
-            aria-describedby={galat.isi ? "konten-isi-galat" : undefined}
+            galat={!!galat.isi}
             onChange={() => lupakan("isi")}
           />
         </Field>
       )}
 
-      {pakaiFoto && jenis.foto && (
+      {jenis.foto && (
         <UnggahFoto
           label={jenis.foto.label}
           rasio={jenis.foto.rasio}
@@ -281,7 +317,7 @@ export default function FormKonten({
         </Field>
       )}
 
-      {!jenis.tetap && pilihanStatus.length > 1 && (
+      {pilihanStatus.length > 1 && (
         <div className="flex flex-col gap-2">
           <span className="text-[13px] font-semibold text-brand-dark">
             Status

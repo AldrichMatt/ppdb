@@ -4,25 +4,36 @@ import { Sinkron } from "@/components/Icons";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
+import { usePengaturanSpmb } from "@/services/spmb";
 
-// Tautan Spreadsheet berisi data pribadi pendaftar, jadi tidak ditulis di kode.
-// Nanti diambil dari Pengaturan SPMB lewat API.
+/**
+ * Membuka Spreadsheet SPMB di tab baru. Tautannya diambil dari Pengaturan SPMB
+ * (bukan ditulis di kode) karena isinya data pribadi pendaftar.
+ */
 export function BukaSpreadsheet({
   variant,
+  href,
   children = "Buka Spreadsheet SPMB ↗",
 }: {
   variant?: "primary" | "outline";
+  /** Tautan khusus, mis. ke baris pendaftar tertentu. */
+  href?: string;
   children?: string;
 }) {
   const toast = useToast();
+  const { pengaturan } = usePengaturanSpmb();
+  const tujuan = href || pengaturan.spreadsheet;
   return (
     <Button
       variant={variant}
-      onClick={() =>
-        toast(
-          "Tautan Spreadsheet akan aktif setelah Pengaturan SPMB tersambung ke backend.",
-        )
-      }
+      onClick={() => {
+        if (tujuan) window.open(tujuan, "_blank", "noopener,noreferrer");
+        else
+          toast(
+            "Tautan Spreadsheet belum diisi. Lengkapi di Pengaturan SPMB → Integrasi.",
+            "galat",
+          );
+      }}
     >
       {children}
     </Button>

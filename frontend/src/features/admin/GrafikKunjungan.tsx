@@ -1,12 +1,27 @@
+"use client";
+
 import { Panel } from "@/components/AdminUi";
-import { kunjungan } from "@/data/admin";
 import { cn } from "@/lib/cn";
 import { ribuan } from "@/lib/format";
+import { muatanKunjungan } from "@/services/data";
+import { useMuatan } from "@/services/koleksi";
+import BelumTersedia from "./BelumTersedia";
 
 const TINGGI_MAKS = 130; // piksel, untuk bulan dengan kunjungan terbanyak
 const TINGGI_MIN = 6;
 
 export default function GrafikKunjungan() {
+  const { data, memuat, galat, belumAda } = useMuatan(muatanKunjungan);
+  if (galat && !data)
+    return (
+      <BelumTersedia
+        judul="Statistik kunjungan"
+        pesan={galat}
+        belumAda={belumAda}
+        cobaLagi={() => muatanKunjungan.muatUlang(false)}
+      />
+    );
+  const kunjungan = data ?? [];
   const puncak = Math.max(1, ...kunjungan.map((k) => k.jumlah));
 
   return (
@@ -19,6 +34,12 @@ export default function GrafikKunjungan() {
           halaman publik
         </span>
       </div>
+      {memuat && !data && (
+        <div
+          aria-busy="true"
+          className="mx-auto h-[170px] max-w-[520px] animate-pulse rounded-xl bg-line-soft"
+        />
+      )}
       <ol
         aria-label="Grafik kunjungan website per bulan"
         className="mx-auto flex max-w-[520px] items-end gap-1.5 pt-2"

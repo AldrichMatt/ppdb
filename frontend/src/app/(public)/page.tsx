@@ -8,6 +8,7 @@ import {
   FaqRingkas,
   FotoBanner,
   FotoKepala,
+  NamaKepala,
 } from "@/features/beranda/IsiBeranda";
 import TeksProfil from "@/features/profil/TeksProfil";
 import { AjakanBeranda } from "@/features/spmb/StatusSpmb";
@@ -56,7 +57,7 @@ export default function BerandaPage() {
             bagian="sambutan"
             className="text-[17px] leading-relaxed text-muted"
           />
-          <p className="font-bold text-brand-dark">{sambutan.nama}</p>
+          <NamaKepala className="font-bold text-brand-dark" />
           <div className="flex flex-wrap gap-5">
             <Link
               href="/profil"

@@ -8,8 +8,6 @@ export const banner = {
 
 export const sambutan = {
   judul: "Assalamu'alaikum warahmatullahi wabarakatuh",
-  isi: "[Sambutan singkat kepala sekolah dan gambaran sekolah, 3–4 kalimat. Teks ini diubah admin melalui Kelola konten › Profil.]",
-  nama: "M. Tsabit Mujahid, M.Pd.I.",
 };
 
 export type Alasan = {

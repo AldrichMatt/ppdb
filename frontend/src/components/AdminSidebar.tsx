@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Menu, Tutup } from "./Icons";
 import { LogoKotak } from "./Logo";
 import { cn } from "@/lib/cn";
+import { keluar, useSesi } from "@/services/sesi";
 
 const grup: {
   judul?: string;
@@ -33,6 +34,14 @@ const gayaBiasa =
 
 function MenuAdmin({ onPilih }: { onPilih?: () => void }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { pengguna } = useSesi();
+
+  async function keluarPanel() {
+    onPilih?.();
+    await keluar();
+    router.replace("/admin/login");
+  }
   const aktif = (href: string) =>
     href === "/admin" ? pathname === href : pathname.startsWith(href);
 
@@ -79,9 +88,11 @@ function MenuAdmin({ onPilih }: { onPilih?: () => void }) {
       ))}
 
       <div className="min-h-6 flex-1" />
-      <div className="px-3 pb-2 text-xs text-sage-dim">
-        Masuk sebagai <b className="text-white">Admin Utama</b>
-      </div>
+      {pengguna && (
+        <div className="px-3 pb-2 text-xs wrap-anywhere text-sage-dim">
+          Masuk sebagai <b className="text-white">{pengguna.nama}</b>
+        </div>
+      )}
       <a
         href="/"
         target="_blank"
@@ -90,13 +101,13 @@ function MenuAdmin({ onPilih }: { onPilih?: () => void }) {
       >
         Lihat website ↗
       </a>
-      <Link
-        href="/admin/login"
-        onClick={onPilih}
-        className={cn(gayaTautan, gayaBiasa)}
+      <button
+        type="button"
+        onClick={keluarPanel}
+        className={cn(gayaTautan, gayaBiasa, "w-full text-left")}
       >
         Keluar
-      </Link>
+      </button>
     </nav>
   );
 }

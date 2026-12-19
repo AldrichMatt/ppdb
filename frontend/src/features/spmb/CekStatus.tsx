@@ -4,26 +4,17 @@ import { useState, type FormEvent } from "react";
 import StatusBadge from "@/components/StatusBadge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import type { StatusPendaftar } from "@/data/pendaftar";
 import { cn } from "@/lib/cn";
-import { hariTanggal, normalWa, rentangJam } from "@/lib/format";
+import { normalWa } from "@/lib/format";
 import { tautanGrupWa } from "@/lib/tautan";
 import {
-  jumlahTerisi,
-  pilihSesi,
-  usePendaftar,
-  usePengaturanSpmb,
-  type PendaftarLengkap,
-} from "@/services/spmb";
-import { pesanGalat, type Sesi } from "@/services/tipe";
-import GalatSpmb from "./GalatSpmb";
-
-// Isi awal meniru mockup supaya hasil langsung terlihat. Saat disambung ke
-// backend, kosongkan CONTOH dan ganti cari() dengan pemanggilan API.
-const CONTOH = { wa: "081200000003", lahir: "2020-03-11" };
-
-const jadwalSesi = (s: Sesi) =>
-  `${hariTanggal(s.tanggal)} pukul ${rentangJam(s.mulai, s.selesai)}`;
+  cekStatus,
+  simpanPilihanSesi,
+  type HasilCek,
+  type StatusPendaftar,
+} from "@/services/peta-ppdb";
+import { usePengaturanSpmb } from "@/services/spmb";
+import { GalatData, pesanGalat } from "@/services/tipe";
 
 const tahapan = ["Terdaftar", "Formulir Lunas", "Terjadwal Tes", "Hasil"];
 
@@ -37,14 +28,14 @@ const posisi: Record<StatusPendaftar, number> = {
   Batal: 0,
 };
 
-function keterangan(p: PendaftarLengkap) {
+function keterangan(p: HasilCek) {
   switch (p.status) {
     case "Terdaftar":
       return "Data sudah kami terima. Pemilihan sesi tes terbuka setelah pembayaran formulir di sekolah (12–16 Oktober 2026) dicatat humas.";
     case "Formulir Lunas":
       return "Pembayaran formulir sudah dicatat humas. Silakan pilih satu sesi psikotes dan wawancara di bawah ini. Sesi yang penuh tidak dapat dipilih.";
     case "Terjadwal Tes":
-      return `Sesi tes sudah tercatat${p.sesi ? `: ${p.sesi.nama}, ${jadwalSesi(p.sesi)}` : ""}. Bawa akta kelahiran, kartu keluarga, dan pas foto saat tes.`;
+      return `Sesi tes sudah tercatat${p.sesi ? `: ${p.sesi.nama}${p.sesi.waktu ? `, ${p.sesi.waktu}` : ""}` : ""}. Bawa akta kelahiran, kartu keluarga, dan pas foto saat tes.`;
     case "Diterima":
       return "Alhamdulillah, ananda dinyatakan diterima. Silakan daftar ulang di sekolah pada 14–16 Desember 2026.";
     case "Tidak Diterima":
@@ -54,28 +45,21 @@ function keterangan(p: PendaftarLengkap) {
   }
 }
 
+type Hasil =
+  | { jenis: "ada"; data: HasilCek; wa: string; lahir: string }
+  | { jenis: "kosong" }
+  | { jenis: "galat"; pesan: string; belumAda: boolean };
+
 export default function CekStatus() {
-  const pendaftar = usePendaftar();
-  const { memuat: awalMemuat, galat: galatMuat } = usePengaturanSpmb();
-  const [wa, setWa] = useState(CONTOH.wa);
-  const [lahir, setLahir] = useState(CONTOH.lahir);
+  const [wa, setWa] = useState("");
+  const [lahir, setLahir] = useState("");
   const [galat, setGalat] = useState<{ wa?: string; lahir?: string }>({});
   const [memuat, setMemuat] = useState(false);
-  // Yang disimpan hanya nomornya, supaya hasil ikut berubah saat sesi dipilih.
-  const [hasil, setHasil] = useState<string | "kosong" | null>(() =>
-    cari(CONTOH.wa, CONTOH.lahir),
-  );
-  const ditemukan = pendaftar.find((p) => p.no === hasil);
+  const [hasil, setHasil] = useState<Hasil | null>(null);
 
-  function cari(nomor: string, tanggal: string) {
-    const p = pendaftar.find(
-      (x) => x.wa === normalWa(nomor) && x.tanggalLahir === tanggal,
-    );
-    return p?.no ?? null;
-  }
-
-  function kirim(e: FormEvent) {
+  async function kirim(e: FormEvent) {
     e.preventDefault();
+    if (memuat) return;
     const salah: typeof galat = {};
     if (!/^62\d{8,13}$/.test(normalWa(wa)))
       salah.wa = "Isi nomor WhatsApp yang diawali 08 atau 62.";
@@ -85,10 +69,17 @@ export default function CekStatus() {
 
     setMemuat(true);
     setHasil(null);
-    setTimeout(() => {
-      setHasil(cari(wa, lahir) ?? "kosong");
-      setMemuat(false);
-    }, 600);
+    try {
+      const data = await cekStatus(wa, lahir);
+      setHasil(data ? { jenis: "ada", data, wa, lahir } : { jenis: "kosong" });
+    } catch (err) {
+      setHasil({
+        jenis: "galat",
+        pesan: pesanGalat(err),
+        belumAda: err instanceof GalatData && err.belumAda,
+      });
+    }
+    setMemuat(false);
   }
 
   return (
@@ -144,14 +135,27 @@ export default function CekStatus() {
       </form>
 
       <div aria-live="polite">
-        {galatMuat && <GalatSpmb />}
-        {(memuat || awalMemuat) && !galatMuat && <Kerangka />}
-        {hasil === "kosong" && !awalMemuat && <TidakDitemukan />}
-        {ditemukan && !awalMemuat && (
+        {memuat && <Kerangka />}
+        {hasil?.jenis === "kosong" && <TidakDitemukan />}
+        {hasil?.jenis === "galat" && (
+          <section
+            role="alert"
+            className="animate-muncul rounded-[18px] border border-line bg-white p-7"
+          >
+            <h2 className="text-lg text-brand-dark">
+              {hasil.belumAda
+                ? "Cek status belum dapat digunakan"
+                : "Status belum dapat dicek"}
+            </h2>
+            <p className="mt-1.5 leading-relaxed text-muted">{hasil.pesan}</p>
+          </section>
+        )}
+        {hasil?.jenis === "ada" && (
           <HasilStatus
-            key={ditemukan.no}
-            pendaftar={ditemukan}
-            semua={pendaftar}
+            key={hasil.data.nomor}
+            awal={hasil.data}
+            wa={hasil.wa}
+            lahir={hasil.lahir}
           />
         )}
       </div>
@@ -186,30 +190,41 @@ function TidakDitemukan() {
 }
 
 function HasilStatus({
-  pendaftar: p,
-  semua,
+  awal,
+  wa,
+  lahir,
 }: {
-  pendaftar: PendaftarLengkap;
-  semua: PendaftarLengkap[];
+  awal: HasilCek;
+  wa: string;
+  lahir: string;
 }) {
   const { pengaturan } = usePengaturanSpmb();
+  const [p, setP] = useState(awal);
   const [pilihan, setPilihan] = useState<string | null>(null);
   const [menyimpan, setMenyimpan] = useState(false);
   const [galat, setGalat] = useState("");
+  const [tersimpan, setTersimpan] = useState(false);
   const batal = p.status === "Batal";
   const proses = !batal && posisi[p.status] < 3;
   const grupWa = tautanGrupWa(pengaturan.grupWa);
-  const sisaKursi = (s: Sesi) => s.kapasitas - jumlahTerisi(semua, s.id);
-  const dipilihSesi = pengaturan.sesi.find(
-    (s) => s.id === pilihan && sisaKursi(s) > 0,
+  const bisaPilih =
+    p.status === "Formulir Lunas" ||
+    (p.status === "Terjadwal Tes" && p.bolehGanti);
+  const sisaKursi = (s: HasilCek["pilihan"][number]) =>
+    Math.max(0, s.kapasitas - s.terisi);
+  const dipilihSesi = p.pilihan.find(
+    (s) => s.kode === pilihan && sisaKursi(s) > 0 && s.kode !== p.sesi?.kode,
   );
 
   async function simpan() {
     if (!dipilihSesi || menyimpan) return;
     setMenyimpan(true);
     setGalat("");
+    setTersimpan(false);
     try {
-      await pilihSesi(p.no, dipilihSesi);
+      setP(await simpanPilihanSesi(wa, lahir, dipilihSesi.kode));
+      setPilihan(null);
+      setTersimpan(true);
     } catch (e) {
       setGalat(pesanGalat(e));
     }
@@ -220,7 +235,9 @@ function HasilStatus({
     <section className="flex animate-muncul flex-col gap-5.5 rounded-[18px] border border-line bg-white p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-[13px] text-muted">No. pendaftaran {p.no}</div>
+          <div className="text-[13px] text-muted">
+            No. pendaftaran {p.nomor}
+          </div>
           <h2 className="text-[22px] font-bold text-brand-dark">{p.nama}</h2>
         </div>
         <StatusBadge label={p.status} besar />
@@ -232,27 +249,34 @@ function HasilStatus({
         {keterangan(p)}
       </div>
 
-      {p.status === "Formulir Lunas" && (
+      {tersimpan && (
+        <p role="status" className="text-sm font-semibold text-ok">
+          Pilihan sesi tersimpan.
+        </p>
+      )}
+
+      {bisaPilih && (
         <div className="flex flex-col gap-3">
           <h3 className="text-lg text-brand-dark">
-            Pilih sesi psikotes & wawancara
+            {p.sesi ? "Ganti sesi" : "Pilih sesi"} psikotes & wawancara
           </h3>
           <div
             role="radiogroup"
             aria-label="Sesi tes"
             className="flex flex-wrap gap-3"
           >
-            {pengaturan.sesi.map((s) => {
+            {p.pilihan.map((s) => {
               const sisa = sisaKursi(s);
-              const dipilih = dipilihSesi?.id === s.id;
+              const sekarang = p.sesi?.kode === s.kode;
+              const dipilih = dipilihSesi?.kode === s.kode;
               return (
                 <button
-                  key={s.id}
+                  key={s.kode}
                   type="button"
                   role="radio"
                   aria-checked={dipilih}
-                  disabled={sisa <= 0}
-                  onClick={() => setPilihan(s.id)}
+                  disabled={sisa <= 0 || sekarang}
+                  onClick={() => setPilihan(s.kode)}
                   className={cn(
                     "flex flex-[1_1_260px] flex-col items-start gap-1.5 rounded-2xl border-[1.5px] p-4.5 text-left text-[15px] transition-colors disabled:cursor-not-allowed disabled:bg-mist disabled:opacity-60",
                     dipilih
@@ -274,25 +298,28 @@ function HasilStatus({
                       )}
                     </span>
                   </span>
-                  <span>
-                    {hariTanggal(s.tanggal)} ·{" "}
-                    <span className="whitespace-nowrap">
-                      {rentangJam(s.mulai, s.selesai)}
-                    </span>
-                  </span>
+                  {s.waktu && <span>{s.waktu}</span>}
                   <span
                     className={cn(
                       "text-[13px] font-bold",
-                      sisa > 0 ? "text-ok" : "text-danger",
+                      sekarang
+                        ? "text-brand"
+                        : sisa > 0
+                          ? "text-ok"
+                          : "text-danger",
                     )}
                   >
-                    {sisa > 0 ? `Sisa ${sisa} kursi` : "Penuh"}
+                    {sekarang
+                      ? "Sesi Anda saat ini"
+                      : sisa > 0
+                        ? `Sisa ${sisa} kursi`
+                        : "Penuh"}
                   </span>
                 </button>
               );
             })}
           </div>
-          {pengaturan.sesi.length === 0 && (
+          {p.pilihan.length === 0 && (
             <p className="text-[15px] text-muted">
               Sesi tes belum dibuat sekolah. Silakan cek lagi nanti.
             </p>

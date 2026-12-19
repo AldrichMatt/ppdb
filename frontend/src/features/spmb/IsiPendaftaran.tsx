@@ -15,7 +15,7 @@ const langkah = [
 
 export default function IsiPendaftaran() {
   const dibuka = useSpmbDibuka();
-  const { pengaturan: p, memuat, galat } = usePengaturanSpmb();
+  const { pengaturan: p, memuat, galat, belumDiatur } = usePengaturanSpmb();
   const form = tautanForm(p.googleForm);
 
   return (
@@ -29,7 +29,7 @@ export default function IsiPendaftaran() {
         </h1>
       </div>
 
-      {galat ? (
+      {galat || belumDiatur ? (
         <GalatSpmb />
       ) : memuat ? (
         <Card className="p-8 text-muted" aria-busy="true">

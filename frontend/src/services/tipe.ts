@@ -1,5 +1,5 @@
-// Bentuk data yang dipakai seluruh tampilan. Sumbernya boleh browser atau API;
-// penerjemahan ke nama field backend ada di peta-konten.ts dan peta-spmb.ts.
+// Bentuk data yang dipakai seluruh tampilan. Semua data berasal dari API
+// backend; penerjemahan ke nama field backend ada di file peta-*.ts.
 
 export type JenisId =
   | "banner"
@@ -13,14 +13,17 @@ export type JenisId =
   | "prestasi"
   | "faq";
 
+/** Jenis yang berupa daftar. Profil satu baris, jadi punya bentuk sendiri. */
+export type JenisDaftar = Exclude<JenisId, "profil">;
+
 export type StatusKonten = "Draft" | "Terbit" | "Arsip";
 
 // x dan y dalam persen lebar/tinggi bingkai, putar dalam derajat.
 export type PosisiFoto = { zoom: number; x: number; y: number; putar: number };
 
 export type FotoKonten = {
-  src: string; // hasil potongan yang ditampilkan (data URL atau alamat dari API)
-  asli?: string; // foto sebelum dipotong, supaya posisinya bisa diatur lagi
+  src: string; // data URL (foto baru) atau alamat dari API
+  asli?: string; // foto sebelum dipotong, selama formulir masih terbuka
   posisi?: PosisiFoto;
 };
 
@@ -30,17 +33,34 @@ export type Konten = {
   isi: string;
   // kategori, jabatan, tanggal, atau tingkat (lihat data/jenis-konten.ts)
   tambahan: string;
+  email: string; // hanya untuk guru
   status: StatusKonten;
   urutan: number;
   foto: FotoKonten | null;
-  penulis: string;
   terbitPada: string | null; // ISO; di masa depan berarti terjadwal
   diubah: string; // ISO
   diarsipkan: string | null; // ISO
 };
 
+export type ProfilSekolah = {
+  id: string; // "" bila profil belum dibuat di server
+  namaSekolah: string;
+  kepalaSekolah: string;
+  fotoKepala: FotoKonten | null;
+  sambutan: string;
+  sejarah: string;
+  visi: string;
+  misi: string[];
+  alamat: string;
+  telepon: string;
+  email: string;
+  mapsEmbed: string;
+  sosial: Record<string, string>; // nama → tautan, mis. Instagram → https://…
+};
+
 export type Sesi = {
-  id: string;
+  id: string; // "" untuk sesi yang belum disimpan
+  kode: string; // dipakai Spreadsheet dan saat orang tua memilih sesi
   nama: string;
   tanggal: string; // YYYY-MM-DD
   mulai: string; // HH:MM
@@ -57,8 +77,8 @@ export type KodeBiaya =
   | "kegiatan";
 
 export type PengaturanSpmb = {
-  id: string;
-  aktif: boolean;
+  id: string; // "" bila periode belum dibuat di server
+  aktif: boolean; // sakelar buka/tutup pendaftaran
   tahunAjaran: string;
   buka: string; // YYYY-MM-DD
   tutup: string; // YYYY-MM-DD
@@ -69,45 +89,38 @@ export type PengaturanSpmb = {
   sesi: Sesi[];
   biaya: Record<KodeBiaya, number>;
   googleForm: string;
+  spreadsheet: string; // hanya terbaca oleh admin
+  appsScript: string; // hanya dikirim, tidak pernah ditampilkan ulang
   grupWa: string;
   sosialisasi: string;
 };
 
-/** Sesi yang dipilih pendaftar; id = nomor pendaftaran. */
-export type PilihanSesi = { id: string; sesiId: string };
+export type Peran = "admin" | "utama";
 
-export type Akun = {
+export type Pengguna = {
   id: string;
   nama: string;
   username: string;
-  terakhirLogin: string;
-  utama?: boolean;
+  email: string;
+  peran: Peran;
+};
+
+export type Akun = Pengguna & {
   aktif: boolean;
+  terakhirLogin: string | null; // ISO
+  sandi?: string; // hanya saat menambah akun atau mengganti kata sandi
 };
 
 export type Log = {
   id: string;
   waktu: string; // ISO
-  admin: string;
+  idAdmin: string;
   aksi: string;
+  objek: string;
   rincian: string;
 };
 
-export type StatusPesan =
-  | "Belum dibaca"
-  | "Sudah dibaca"
-  | "Sudah ditindaklanjuti";
-
-export type Pesan = {
-  id: string;
-  nama: string;
-  wa: string;
-  isi: string;
-  waktu: string;
-  status: StatusPesan;
-};
-
-/** Tempat data disimpan. Sumber lokal dan API mengikuti bentuk yang sama. */
+/** Tempat data disimpan, mis. satu endpoint REST. */
 export type Sumber<T> = {
   daftar(): Promise<T[]>;
   simpan(item: T, baru: boolean): Promise<T>;
@@ -115,7 +128,17 @@ export type Sumber<T> = {
 };
 
 /** Kesalahan dengan pesan yang aman ditampilkan ke pengguna. */
-export class GalatData extends Error {}
+export class GalatData extends Error {
+  constructor(
+    pesan: string,
+    /** Kode HTTP dari server, bila ada. */
+    readonly kode?: number,
+    /** true bila alamatnya belum ada di server (404 tanpa JSON). */
+    readonly belumAda = false,
+  ) {
+    super(pesan);
+  }
+}
 
 export const pesanGalat = (e: unknown) =>
   e instanceof GalatData

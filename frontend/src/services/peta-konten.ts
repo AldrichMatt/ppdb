@@ -1,4 +1,4 @@
-import { KELOMPOK_EKSKUL, KELOMPOK_PROGRAM, PROFIL } from "@/data/jenis-konten";
+import { KELOMPOK_EKSKUL, KELOMPOK_PROGRAM } from "@/data/jenis-konten";
 import { isoDariWib, tanggalWib } from "@/lib/format";
 import {
   ambilSemua,
@@ -12,15 +12,16 @@ import {
 import {
   GalatData,
   type FotoKonten,
-  type JenisId,
+  type JenisDaftar,
   type Konten,
+  type ProfilSekolah,
   type StatusKonten,
   type Sumber,
 } from "./tipe";
+import { bacaSesi } from "./token";
 
-// Penerjemah Konten <-> model backend (branch main, 30 November 2026). Alamat
-// endpoint masih perkiraan karena API-nya belum ada. Saat kontrak API keluar,
-// cukup sesuaikan file ini; formulir dan halaman tidak perlu diubah.
+// Penerjemah Konten <-> API backend Django (docs/Dashboard Sekolah API.yaml).
+// Bila nama field di backend berubah, cukup sesuaikan file ini.
 
 // Teks yang dikirim bersama foto (multipart) kembali dengan baris baru \r\n.
 const teks = (v: unknown) =>
@@ -28,23 +29,38 @@ const teks = (v: unknown) =>
 const angka = (v: unknown) => Number(v) || 0;
 const waktu = (v: unknown) => (v ? String(v) : null);
 
-const bacaFoto = (v: unknown): FotoKonten | null =>
+export const bacaFoto = (v: unknown): FotoKonten | null =>
   // Alamat media relatif ("/media/…") dimulai dari alamat backend.
-  v ? { src: new URL(String(v), API_URL).href } : null;
+  v ? { src: new URL(String(v), API_URL || undefined).href } : null;
 
 /** Foto lama (alamat http) tidak dikirim ulang; null berarti dihapus. */
-const tulisFoto = (f: FotoKonten | null) =>
+export const tulisFoto = (f: FotoKonten | null) =>
   f === null ? null : f.src.startsWith("data:") ? f.src : undefined;
+
+/** Id akun yang sedang masuk, untuk kolom pembuat dan pengubah. */
+function idSaya() {
+  const id = bacaSesi()?.pengguna?.id;
+  if (!id) throw new GalatData("Sesi Anda sudah berakhir. Silakan masuk lagi.");
+  return Number(id);
+}
+
+export const buatSlug = (judul: string, panjang = 190) =>
+  judul
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, panjang);
 
 const dasar = (d: Isian): Konten => ({
   id: teks(d.id),
   judul: "",
   isi: "",
   tambahan: "",
+  email: "",
   status: "Terbit",
   urutan: angka(d.order),
   foto: bacaFoto(d.image),
-  penulis: "Admin",
   terbitPada: waktu(d.created_at),
   diubah: teks(d.updated_at ?? d.created_at),
   diarsipkan: null,
@@ -59,37 +75,54 @@ const keStatus: Record<StatusKonten, string> = {
 const dariStatus = (v: unknown): StatusKonten =>
   v === "terbit" ? "Terbit" : v === "diarsipkan" ? "Arsip" : "Draft";
 
-const slug = (judul: string) =>
-  `${judul
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 190)}-${Date.now().toString(36)}`;
+type JenisContent = Exclude<JenisDaftar, "guru" | "program" | "fasilitas">;
 
-type JenisContent = Exclude<
-  JenisId,
-  "profil" | "guru" | "program" | "fasilitas"
->;
+/* Kategori berita (tabel Category). Daftarnya hanya bisa dibaca admin, jadi
+   pengunjung memakai category_name bila backend mengirimkannya. */
+type Kategori = { id: unknown; nama: string };
+let kategori: Kategori[] | null = null;
+
+async function muatKategori() {
+  try {
+    kategori = (await ambilSemua("/categories/")).map((c) => ({
+      id: c.id,
+      nama: teks(c.name),
+    }));
+  } catch {
+    kategori ??= [];
+  }
+}
+
+const cariKategori = (nama: string) =>
+  kategori?.find((k) => k.nama.toLowerCase() === nama.toLowerCase());
+
+/** Id kategori untuk nama ini; dibuat di server bila belum ada. */
+async function idKategori(nama: string) {
+  if (!cariKategori(nama)) await muatKategori();
+  const ada = cariKategori(nama);
+  if (ada) return ada.id;
+  const baru = await panggilApi<Isian>("/categories/", "POST", {
+    name: nama,
+    slug: buatSlug(nama, 60),
+  });
+  kategori = [...(kategori ?? []), { id: baru.id, nama }];
+  return baru.id;
+}
 
 function petaContent(jenis: JenisContent): Peta<Konten> {
-  // Berita memakai Category (foreign key), jadi namanya dicari dulu.
-  let kategori: { id: unknown; nama: string }[] = [];
-
   function bacaTambahan(d: Isian) {
     if (jenis === "berita")
-      return kategori.find((k) => k.id === d.category)?.nama ?? "";
+      return d.category_name != null
+        ? teks(d.category_name)
+        : (kategori?.find((k) => k.id === d.category)?.nama ?? "");
     if (jenis === "galeri" || jenis === "agenda")
       return d.date_of_event ? tanggalWib(teks(d.date_of_event)) : "";
     return jenis === "prestasi" ? teks(d.description) : "";
   }
 
-  function tulisTambahan(k: Konten): Isian {
-    if (jenis === "berita") {
-      const c = kategori.find((x) => x.nama === k.tambahan);
-      if (!c)
-        throw new GalatData(`Kategori “${k.tambahan}” belum ada di server.`);
-      return { category: c.id };
-    }
+  async function tulisTambahan(k: Konten): Promise<Isian> {
+    if (jenis === "berita")
+      return { category: k.tambahan ? await idKategori(k.tambahan) : null };
     if (jenis === "galeri" || jenis === "agenda")
       return { date_of_event: k.tambahan ? isoDariWib(k.tambahan) : null };
     return jenis === "prestasi" ? { description: k.tambahan } : {};
@@ -98,12 +131,10 @@ function petaContent(jenis: JenisContent): Peta<Konten> {
   return {
     jalur: "/contents/",
     saring: `?type=${jenis}`,
+    // Backend belum menyaring ?type=, jadi disaring lagi di sini.
+    pilih: (d) => d.type === jenis,
     async siapkan() {
-      if (jenis !== "berita" || kategori.length > 0) return;
-      kategori = (await ambilSemua("/categories/")).map((c) => ({
-        id: c.id,
-        nama: teks(c.name),
-      }));
+      if (jenis === "berita" && kategori === null) await muatKategori();
     },
     dari: (d) => ({
       ...dasar(d),
@@ -114,18 +145,25 @@ function petaContent(jenis: JenisContent): Peta<Konten> {
       terbitPada: waktu(d.published_at),
       diarsipkan: waktu(d.archived_at),
     }),
-    ke: (k, baru) => ({
-      type: jenis,
-      title: k.judul,
-      content: k.isi,
-      status: keStatus[k.status],
-      order: k.urutan,
-      image: tulisFoto(k.foto),
-      published_at: k.terbitPada,
-      archived_at: k.diarsipkan,
-      ...tulisTambahan(k),
-      ...(baru && { slug: slug(k.judul) }),
-    }),
+    async ke(k, baru) {
+      const saya = idSaya();
+      return {
+        type: jenis,
+        title: k.judul,
+        content: k.isi,
+        status: keStatus[k.status],
+        order: k.urutan,
+        image: tulisFoto(k.foto),
+        published_at: k.terbitPada,
+        archived_at: k.diarsipkan,
+        ...(await tulisTambahan(k)),
+        ...(baru && {
+          slug: `${buatSlug(k.judul) || jenis}-${Date.now().toString(36)}`,
+          made_by: saya,
+        }),
+        updated_by: saya,
+      };
+    },
   };
 }
 
@@ -136,11 +174,13 @@ const petaGuru: Peta<Konten> = {
     ...dasar(d),
     judul: teks(d.full_name),
     tambahan: teks(d.position),
+    email: teks(d.email),
     status: d.active === false ? "Draft" : "Terbit",
   }),
   ke: (k) => ({
     full_name: k.judul,
     position: k.tambahan,
+    email: k.email,
     order: k.urutan,
     active: k.status === "Terbit",
     image: tulisFoto(k.foto),
@@ -179,74 +219,9 @@ const petaFasilitas: Peta<Konten> = {
   }),
 };
 
-/* ---------- SchoolProfile: satu baris dipecah menjadi empat bagian ---------- */
-function sumberProfil(): Sumber<Konten> {
-  const jalur = "/school-profile/";
-  let idServer = "";
-
-  function pecah(d: Isian): Konten[] {
-    idServer = teks(d.id);
-    const misi = Array.isArray(d.mission) ? d.mission.join("\n") : "";
-    const bagian = (id: string, judul: string, isi: string): Konten => ({
-      ...dasar(d),
-      id,
-      judul,
-      isi,
-      foto: id === PROFIL.sambutan ? bacaFoto(d.headmaster_image) : null,
-    });
-    return [
-      bagian(
-        PROFIL.sambutan,
-        "Sambutan kepala sekolah",
-        teks(d.welcome_message),
-      ),
-      bagian(PROFIL.sejarah, "Sejarah singkat", teks(d.history)),
-      bagian(PROFIL.visi, "Visi", teks(d.vision)),
-      bagian(PROFIL.misi, "Misi", misi),
-    ];
-  }
-
-  function keServer(k: Konten): Isian {
-    switch (k.id) {
-      case PROFIL.sambutan:
-        return { welcome_message: k.isi, headmaster_image: tulisFoto(k.foto) };
-      case PROFIL.sejarah:
-        return { history: k.isi };
-      case PROFIL.visi:
-        return { vision: k.isi };
-      default:
-        return { mission: k.isi.split("\n").filter(Boolean) };
-    }
-  }
-
-  async function daftar() {
-    const [d] = await ambilSemua(jalur);
-    if (!d) throw new GalatData("Profil sekolah belum diisi di server.");
-    return pecah(d);
-  }
-
-  return {
-    daftar,
-    async simpan(k) {
-      if (!idServer) await daftar();
-      const d = await panggilApi<Isian>(
-        `${jalur}${idServer}/`,
-        "PATCH",
-        await siapkanIsian(keServer(k)),
-      );
-      return pecah(d).find((x) => x.id === k.id) ?? k;
-    },
-    async hapus() {
-      throw new GalatData("Bagian profil tidak dapat dihapus.");
-    },
-  };
-}
-
 /* ---------- Pemilih ---------- */
-export function sumberKontenApi(jenis: JenisId): Sumber<Konten> {
+export function sumberKontenApi(jenis: JenisDaftar): Sumber<Konten> {
   switch (jenis) {
-    case "profil":
-      return sumberProfil();
     case "guru":
       return sumberApi(petaGuru);
     case "program":
@@ -258,9 +233,95 @@ export function sumberKontenApi(jenis: JenisId): Sumber<Konten> {
   }
 }
 
-/** Status yang dikenal model backend; Program dan Facility belum punya status. */
-export function statusApi(jenis: JenisId): StatusKonten[] {
-  if (jenis === "program" || jenis === "fasilitas" || jenis === "profil")
-    return ["Terbit"];
+/** Status yang dikenal backend; Program dan Facility belum punya status. */
+export function statusApi(jenis: JenisDaftar): StatusKonten[] {
+  if (jenis === "program" || jenis === "fasilitas") return ["Terbit"];
   return jenis === "guru" ? ["Draft", "Terbit"] : ["Draft", "Terbit", "Arsip"];
+}
+
+/* ---------- SchoolProfile: satu baris ---------- */
+const JALUR_PROFIL = "/school-profiles/";
+
+function dariProfil(d: Isian): ProfilSekolah {
+  const misi = Array.isArray(d.mission)
+    ? d.mission.map(teks)
+    : teks(d.mission).split("\n");
+  const sosial =
+    d.socials && typeof d.socials === "object" && !Array.isArray(d.socials)
+      ? Object.fromEntries(
+          Object.entries(d.socials).map(([k, v]) => [k, teks(v)]),
+        )
+      : {};
+  return {
+    id: teks(d.id),
+    namaSekolah: teks(d.school_name),
+    kepalaSekolah: teks(d.headmaster_name),
+    fotoKepala: bacaFoto(d.headmaster_image),
+    sambutan: teks(d.welcome_message),
+    sejarah: teks(d.history),
+    visi: teks(d.vision),
+    misi: misi.map((m) => m.trim()).filter(Boolean),
+    alamat: teks(d.address),
+    telepon: teks(d.phone_number),
+    email: teks(d.email),
+    mapsEmbed: teks(d.maps_embed),
+    sosial,
+  };
+}
+
+const keProfil = (p: ProfilSekolah): Isian => ({
+  school_name: p.namaSekolah,
+  headmaster_name: p.kepalaSekolah,
+  headmaster_image: tulisFoto(p.fotoKepala),
+  welcome_message: p.sambutan,
+  history: p.sejarah,
+  vision: p.visi,
+  mission: p.misi,
+  address: p.alamat,
+  phone_number: p.telepon,
+  email: p.email,
+  maps_embed: p.mapsEmbed,
+  socials: Object.fromEntries(
+    Object.entries(p.sosial).filter(([, url]) => url.trim()),
+  ),
+});
+
+export function sumberProfil(): Sumber<ProfilSekolah> {
+  // Yang dikirim saat mengubah hanya field yang berubah.
+  let terakhir: ProfilSekolah | null = null;
+
+  async function daftar() {
+    const semua = await ambilSemua(JALUR_PROFIL);
+    const d = semua[0];
+    terakhir = d ? dariProfil(d) : null;
+    return terakhir ? [terakhir] : [];
+  }
+
+  return {
+    daftar,
+    async simpan(p, baru) {
+      const isian = keProfil(p);
+      let kirim = isian;
+      if (!baru) {
+        if (!terakhir) await daftar();
+        const lama = terakhir ? keProfil(terakhir) : {};
+        kirim = Object.fromEntries(
+          Object.entries(isian).filter(
+            ([k, v]) =>
+              v !== undefined && JSON.stringify(v) !== JSON.stringify(lama[k]),
+          ),
+        );
+      }
+      const d = await panggilApi<Isian>(
+        baru ? JALUR_PROFIL : `${JALUR_PROFIL}${p.id}/`,
+        baru ? "POST" : "PATCH",
+        await siapkanIsian(kirim),
+      );
+      terakhir = dariProfil(d);
+      return terakhir;
+    },
+    async hapus() {
+      throw new GalatData("Profil sekolah tidak dapat dihapus.");
+    },
+  };
 }
