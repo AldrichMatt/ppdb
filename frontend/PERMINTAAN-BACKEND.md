@@ -1,7 +1,8 @@
 # Permintaan untuk tim backend
 
-Dari tim frontend, 18 Desember 2026. Dasar pemeriksaan: folder `backend/` di branch
-`main` (commit `1aafb38`).
+Dari tim frontend. Versi pertama 18 Desember 2026 (dasar: commit `1aafb38`),
+diperbarui 20 Desember 2026 setelah commit `0b5a6d5` "Fixes from
+PERMINTAAN_BACKEND.md (unfinished)".
 
 Frontend sudah sepenuhnya memakai API (login JWT, semua menu admin, dan halaman
 publik). Penyimpanan lokal dan data contoh sudah dihapus. Semua usulan di bawah
@@ -9,14 +10,39 @@ sudah kami coba pada **salinan** backend yang kami tambal sendiri (tidak ada
 berkas di `backend/` yang kami ubah). Dengan tambalan itu, semua fitur frontend
 berjalan. Jadi begitu poin-poin ini selesai, frontend tidak perlu diubah lagi.
 
-## Ringkasan prioritas
+## Status per 20 Desember 2026
 
-| Prioritas                                       | Nomor                          |
-| ----------------------------------------------- | ------------------------------ |
-| **Wajib**, fitur gagal atau error 500 tanpa ini | 1, 5, 6, 8, 9, 11, 20, 23      |
-| **Keamanan**, perlu sebelum website dipublikasi | 2, 3, 4, 7, 15, 21, 27         |
-| **Penting**, fitur jalan tetapi kurang lengkap  | 12, 14, 16, 17, 22             |
-| **Saran dan konfirmasi**                        | 10, 13, 18, 19, 24, 25, 26, 28 |
+Sudah kami uji ulang pada salinan commit `0b5a6d5`. Terima kasih, perbaikannya
+langsung terasa: halaman publik kini tampil untuk pengunjung, foto tampil, dan
+konten bisa ditambah.
+
+| Status          | Nomor                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Selesai**     | 1, 2, 3, 4, 5, 6, 21                                                                                                  |
+| **Sebagian**    | 8 (impor zona waktu sudah benar, tetapi membuat periode baru masih 500), 17 (bahasa sudah `id`, zona waktu masih UTC) |
+| **Belum**       | 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28                                              |
+| **Temuan baru** | 29, 30, 31                                                                                                            |
+
+Hasil uji yang masih gagal:
+
+- `POST /registrations/` (membuat periode SPMB baru): 500, karena tanggal masih
+  dibandingkan dengan teks (nomor 8). Mengubah periode yang sudah ada kini
+  berhasil.
+- `POST /test-sessions/`: 500 (nomor 9).
+- `POST /school-profiles/`: 500, misi berupa daftar masih ditolak (nomor 11).
+- Usia minimal 6 tahun masih ditolak (nomor 20).
+- Akun `utama` masih 403 di `/auth/me/` (nomor 12).
+- `POST /stats/hit/` kini terbaca sebagai detail statistik dengan id `hit`,
+  jadi menjawab 401. Endpoint ini tetap perlu dibuat (nomor 23).
+
+## Ringkasan prioritas yang tersisa
+
+| Prioritas                                       | Nomor                                  |
+| ----------------------------------------------- | -------------------------------------- |
+| **Wajib**, fitur gagal atau error 500 tanpa ini | 8, 9, 11, 20, 23, 29                   |
+| **Keamanan**, perlu sebelum website dipublikasi | 7, 15, 27                              |
+| **Penting**, fitur jalan tetapi kurang lengkap  | 12, 14, 16, 17, 22                     |
+| **Saran dan konfirmasi**                        | 10, 13, 18, 19, 24, 25, 26, 28, 30, 31 |
 
 Format galat backend `{success, message, errors, status_code}` sudah dibaca
 frontend. Pesan di `errors` ditampilkan ke admin, jadi sebaiknya tetap berbahasa
@@ -26,7 +52,7 @@ Indonesia.
 
 ## A. Hak akses dan data publik
 
-### 1. Pengunjung tidak bisa membaca data apa pun (Wajib)
+### 1. Pengunjung tidak bisa membaca data apa pun (Selesai)
 
 `IsAdminOrReadOnly` di `apps/core/permissions.py` menolak semua permintaan tanpa
 login, termasuk `GET`. Akibatnya `GET /contents/`, `/programs/`, `/facilities/`,
@@ -36,7 +62,7 @@ login, termasuk `GET`. Akibatnya `GET /contents/`, `/programs/`, `/facilities/`,
 Usulan: `SAFE_METHODS` boleh tanpa login, perubahan tetap hanya `admin`. Lakukan
 bersama nomor 2 dan 21 supaya data yang belum boleh dilihat tidak ikut terbuka.
 
-### 2. Draft dan guru nonaktif ikut terkirim ke pengunjung (Keamanan)
+### 2. Draft dan guru nonaktif ikut terkirim ke pengunjung (Selesai)
 
 Saat ini `/teachers/` tanpa login juga mengembalikan guru `active=false`. Setelah
 nomor 1, konten Draft juga akan terbuka. Frontend memang menyaring di tampilan,
@@ -48,18 +74,18 @@ Usulan untuk permintaan tanpa login:
   `published_at <= sekarang`).
 - `/teachers/`: hanya `active=true`.
 
-### 3. `/teachers/` bisa diubah siapa saja (Keamanan)
+### 3. `/teachers/` bisa diubah siapa saja (Selesai)
 
 `apps/teachers/views.py` memakai `AllowAny`, jadi siapa pun bisa menambah,
 mengubah, dan menghapus guru tanpa login. Ganti dengan izin yang sama seperti
 nomor 1.
 
-### 4. `/auth/register/` terbuka untuk umum (Keamanan)
+### 4. `/auth/register/` terbuka untuk umum (Selesai)
 
 Siapa pun bisa membuat akun. Frontend tidak memakai endpoint ini (akun dibuat
 admin lewat `/users/`). Usulan: hapus, atau batasi untuk `IsAdmin`.
 
-### 21. URL Apps Script dan Spreadsheet ikut terbaca (Keamanan)
+### 21. URL Apps Script dan Spreadsheet ikut terbaca (Selesai)
 
 `apps_script_link` membuka data pribadi pendaftar. Setelah nomor 1, URL ini akan
 terbaca pengunjung lewat `GET /registrations/`.
@@ -78,9 +104,29 @@ pernah dipakai.
 
 ---
 
+### 29. Halaman Arsip kosong untuk pengunjung (Wajib, temuan baru)
+
+Halaman publik `/arsip` menampilkan konten berstatus `diarsipkan` (berita,
+galeri, prestasi lama). Sejak perbaikan nomor 2, `ContentViewSet.get_queryset`
+hanya memberi pengunjung konten `terbit`, sehingga Arsip selalu kosong.
+
+Usulan: untuk pengunjung, izinkan `status__in=["terbit", "diarsipkan"]` (tetap
+dengan syarat `published_at` kosong atau sudah lewat). Draft tetap tersembunyi.
+Frontend sudah memisahkan keduanya: halaman Berita hanya menampilkan `terbit`,
+halaman Arsip hanya `diarsipkan`.
+
+### 30. Berkas `__pycache__` ikut ter-commit (Saran, temuan baru)
+
+Commit `0b5a6d5` memuat berkas `.pyc`. Di repo kini ada 98 berkas
+`__pycache__/*.pyc`, padahal `.gitignore` sudah mengabaikan `__pycache__/`
+(berkas lama tetap terlacak). Usulan: `git rm -r --cached` semua folder
+`__pycache__` lalu commit, supaya tidak terus bentrok saat merge.
+
+---
+
 ## B. Bug yang membuat penyimpanan gagal
 
-### 5. Foto tidak bisa ditampilkan (Wajib)
+### 5. Foto tidak bisa ditampilkan (Selesai)
 
 `config/settings.py` belum punya `MEDIA_URL` dan `MEDIA_ROOT`, dan berkas tidak
 disajikan. Contoh: setelah unggah, API mengembalikan
@@ -97,7 +143,7 @@ Usulan:
 Frontend mengirim foto sebagai `multipart/form-data` (field `image`,
 `headmaster_image`) dan membaca URL lengkap dari respons.
 
-### 6. Migrasi tertinggal, `POST /contents/` error 500 (Wajib)
+### 6. Migrasi tertinggal, `POST /contents/` error 500 (Selesai)
 
 Model `Content` tidak punya `updated_at`, tetapi `contents/migrations/0001_initial.py`
 membuat kolom `updated_at` yang wajib diisi. Insert gagal dan semua konten
@@ -109,14 +155,12 @@ Usulan: tambahkan lagi `updated_at = models.DateTimeField(auto_now=True)` pada
 `Content` (frontend menampilkannya di kolom "Diubah"), lalu jalankan
 `makemigrations` dan commit semua berkas migrasinya.
 
-### 8. `RegistrationSerializer` error 500 (Wajib)
+### 8. `RegistrationSerializer` error 500 (Wajib, sebagian)
 
 Berkas `apps/registrations/serializers.py`:
 
-- Baris 3: `from django.utils.timezone import timezone` mengimpor
-  `datetime.timezone`, yang tidak punya `now()`. Seharusnya
-  `from django.utils import timezone`.
-- `validate_open_registration_date` dan `validate_close_registration_date`
+- ~~Baris 3: impor `timezone` salah.~~ Sudah diperbaiki.
+- **Masih terjadi:** `validate_open_registration_date` dan `validate_close_registration_date`
   membandingkan `date` dengan string dari `initial_data`, jadi muncul `TypeError`.
   Pindahkan ke `validate(self, attrs)` dan pakai nilai `self.instance` bila field
   tidak dikirim.
@@ -235,11 +279,9 @@ Frontend membaca field `id`, `user`, `action`, `object_type`, `object_id`,
 Login JWT tidak memperbarui `last_login`, sehingga kolom "Terakhir login"
 selalu "Belum pernah". Usulan: `"UPDATE_LAST_LOGIN": True` di `SIMPLE_JWT`.
 
-### 17. Bahasa dan zona waktu (Penting)
+### 17. Bahasa dan zona waktu (Penting, sebagian)
 
-`LANGUAGE_CODE = "en-us"` membuat pesan validasi Django berbahasa Inggris
-(mis. pesan kata sandi "This password is too common."). Usulan:
-`LANGUAGE_CODE = "id"`. Pertimbangkan juga `TIME_ZONE = "Asia/Jakarta"` supaya
+~~`LANGUAGE_CODE` masih `en-us`.~~ Sudah `id`. Yang tersisa: pertimbangkan `TIME_ZONE = "Asia/Jakarta"` supaya
 tanggal kunjungan harian (`VisitorStats.date`) mengikuti hari di Indonesia.
 
 ### 22. Nama kategori berita (Penting)
@@ -407,6 +449,14 @@ bulan.
 `search_fields` dan `ordering_fields` berisi `price`, padahal nama field-nya
 `amount`. Akibatnya `?ordering=price` atau `?search=` bisa error.
 
+### 31. Migrasi `upload_to` belum di-commit (temuan baru)
+
+Lokasi unggahan foto diubah (mis. `teacher/images/`), tetapi migrasinya belum
+ada. `makemigrations` masih menghasilkan perubahan untuk 12 aplikasi
+(`AlterField` pada `image`, `AlterModelOptions`, dan `logs.user`). Tidak membuat
+error, tetapi sebaiknya dijalankan dan di-commit supaya database semua anggota
+tim sama.
+
 ### 13. `requirements.txt` belum ada
 
 Kami harus menebak paket untuk menjalankan backend. Mohon tambahkan
@@ -448,7 +498,12 @@ admin).
 - Semua daftar mengikuti pagination DRF (`results` dan `next`).
 - Peta field: `src/services/peta-konten.ts`, `peta-spmb.ts`, `peta-akun.ts`, dan
   `peta-ppdb.ts`. Bila nama field berubah, cukup kabari kami.
-- `PATCH` hanya mengirim field yang berubah (profil dan periode SPMB).
+- `PATCH` hanya mengirim field yang berubah (profil dan periode SPMB), sehingga
+  periode yang sedang berjalan tetap bisa diubah walau ada nomor 8.
+- Biaya dan sesi tes disimpan terpisah: bila sesi gagal (nomor 9), biaya tetap
+  tersimpan, dan simpan berikutnya tidak membuat periode kedua.
+- Nama kategori dibaca dari `category_name` bila ada (nomor 22); bila tidak ada,
+  label kategori disembunyikan untuk pengunjung.
 - Sesi tes: yang dihapus di form akan di-`DELETE`, yang berubah di-`PATCH`, yang
   baru di-`POST` dengan kode otomatis. Biaya disimpan per komponen dengan kode
   `pendaftaran`, `psikotes`, `pangkalPutra`, `pangkalPutri`, `nafaqah`, dan

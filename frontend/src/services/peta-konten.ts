@@ -81,15 +81,46 @@ type JenisContent = Exclude<JenisDaftar, "guru" | "program" | "fasilitas">;
    pengunjung memakai category_name bila backend mengirimkannya. */
 type Kategori = { id: unknown; nama: string };
 let kategori: Kategori[] | null = null;
+// Apakah daftar kategori dimuat saat sedang login. Daftar dimuat ulang setelah
+// masuk atau keluar, supaya daftar kosong milik pengunjung tidak terbawa ke
+// panel admin (kalau terbawa, kategori berita salah saat disunting). Yang dicek
+// adanya sesi, bukan data akun, karena data akun baru terisi setelah /auth/me/.
+let kategoriSaatMasuk: boolean | null = null;
+
+function cocokkanSesiKategori() {
+  const masuk = bacaSesi() !== null;
+  if (masuk !== kategoriSaatMasuk) {
+    kategori = null;
+    kategoriSaatMasuk = masuk;
+  }
+  return masuk;
+}
 
 async function muatKategori() {
+  // Pengunjung tidak boleh membaca /categories/; nama kategori diambil dari
+  // category_name bila backend mengirimkannya.
+  if (!cocokkanSesiKategori()) {
+    kategori = [];
+    return;
+  }
   try {
     kategori = (await ambilSemua("/categories/")).map((c) => ({
       id: c.id,
       nama: teks(c.name),
     }));
-  } catch {
-    kategori ??= [];
+  } catch (e) {
+    // Sesi lama yang sudah tidak berlaku: perlakukan seperti pengunjung supaya
+    // halaman publik tetap tampil.
+    const ditolak =
+      e instanceof GalatData && (e.kode === 401 || e.kode === 403);
+    if (ditolak || bacaSesi() === null) {
+      kategori = [];
+      kategoriSaatMasuk = bacaSesi() !== null;
+      return;
+    }
+    // Admin harus melihat kategori yang benar sebelum menyunting berita.
+    kategori = null;
+    throw e;
   }
 }
 
@@ -98,6 +129,7 @@ const cariKategori = (nama: string) =>
 
 /** Id kategori untuk nama ini; dibuat di server bila belum ada. */
 async function idKategori(nama: string) {
+  cocokkanSesiKategori();
   if (!cariKategori(nama)) await muatKategori();
   const ada = cariKategori(nama);
   if (ada) return ada.id;
@@ -134,7 +166,9 @@ function petaContent(jenis: JenisContent): Peta<Konten> {
     // Backend belum menyaring ?type=, jadi disaring lagi di sini.
     pilih: (d) => d.type === jenis,
     async siapkan() {
-      if (jenis === "berita" && kategori === null) await muatKategori();
+      if (jenis !== "berita") return;
+      cocokkanSesiKategori();
+      if (kategori === null) await muatKategori();
     },
     dari: (d) => ({
       ...dasar(d),
