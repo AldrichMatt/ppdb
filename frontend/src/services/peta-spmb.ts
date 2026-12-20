@@ -100,12 +100,14 @@ export function sumberPengaturanApi(): Sumber<PengaturanSpmb> {
     ];
   }
 
-  async function simpanSesiDanBiaya(p: PengaturanSpmb, id: string) {
-    const saring = `?registration=${id}`;
-    const [sesiLama, hargaLama] = await Promise.all([
-      ambilSemua(JALUR_SESI + saring).then((x) => x.filter(milik(id))),
-      ambilSemua(JALUR_BIAYA + saring).then((x) => x.filter(milik(id))),
-    ]);
+  // Id periode yang sudah terbuat di server, tetapi sesi atau biayanya gagal
+  // disimpan. Simpan berikutnya mengubah periode ini, bukan membuat periode kedua.
+  let idTertunda = "";
+
+  async function simpanSesi(p: PengaturanSpmb, id: string) {
+    const sesiLama = await ambilSemua(`${JALUR_SESI}?registration=${id}`).then(
+      (x) => x.filter(milik(id)),
+    );
     const idLama = new Set(sesiLama.map((s) => teks(s.id)));
     const idTetap = new Set(p.sesi.map((s) => s.id).filter(Boolean));
 
@@ -126,7 +128,12 @@ export function sumberPengaturanApi(): Sumber<PengaturanSpmb> {
           code: s.kode || kodeSesi(s.nama),
         });
     }
+  }
 
+  async function simpanBiaya(p: PengaturanSpmb, id: string) {
+    const hargaLama = await ambilSemua(
+      `${JALUR_BIAYA}?registration=${id}`,
+    ).then((x) => x.filter(milik(id)));
     for (const [order, component] of KODE_BIAYA.entries()) {
       const amount = p.biaya[component];
       const lama = hargaLama.find((h) => h.component === component);
@@ -146,6 +153,10 @@ export function sumberPengaturanApi(): Sumber<PengaturanSpmb> {
   return {
     daftar,
     async simpan(p, baru) {
+      if (baru && idTertunda) {
+        p = { ...p, id: idTertunda };
+        baru = false;
+      }
       const isian: Isian = {
         open_registration: p.aktif,
         academic_year: p.tahunAjaran,
@@ -181,13 +192,26 @@ export function sumberPengaturanApi(): Sumber<PengaturanSpmb> {
         if (Object.keys(kirim).length)
           await panggilApi(`${JALUR}${p.id}/`, "PATCH", kirim);
       }
-      try {
-        await simpanSesiDanBiaya(p, idPeriode);
-      } catch (e) {
+      // Biaya dan sesi disimpan terpisah, supaya yang satu tetap tersimpan
+      // walaupun yang lain gagal.
+      const gagal: string[] = [];
+      for (const [bagian, simpanBagian] of [
+        ["rincian biaya", simpanBiaya],
+        ["sesi tes", simpanSesi],
+      ] as const) {
+        try {
+          await simpanBagian(p, idPeriode);
+        } catch (e) {
+          gagal.push(`${bagian} belum tersimpan (${pesanGalat(e)})`);
+        }
+      }
+      if (gagal.length) {
+        idTertunda = idPeriode;
         throw new GalatData(
-          `Periode SPMB tersimpan, tetapi sesi tes atau rincian biaya belum. ${pesanGalat(e)}`,
+          `Periode SPMB tersimpan, tetapi ${gagal.join("; ")}. Coba simpan lagi.`,
         );
       }
+      idTertunda = "";
       const [hasil] = await daftar();
       if (!hasil)
         throw new GalatData("Pengaturan tersimpan, tetapi gagal dibaca ulang.");
