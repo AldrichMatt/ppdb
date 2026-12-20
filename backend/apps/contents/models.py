@@ -30,6 +30,7 @@ class Content(models.Model):
     archived_at = models.DateTimeField(blank=True, null=True)
     made_by = models.ForeignKey('users.User', on_delete=models.PROTECT, related_name='contents', null=False, blank=False)
     updated_by = models.ForeignKey('users.User', on_delete=models.PROTECT, related_name='updated_contents', null=False, blank=False)
+    updated_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

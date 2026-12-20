@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Registration
-from django.utils.timezone import timezone
+from django.utils import timezone
 from django.core.validators import URLValidator
 
 class RegistrationSerializer(serializers.ModelSerializer):
@@ -12,7 +12,11 @@ class RegistrationSerializer(serializers.ModelSerializer):
     minimum_month_of_birth = serializers.IntegerField(required=False, allow_null=True)
     form_embed = serializers.URLField(required=False, allow_null=True)
     spreadsheet_embed = serializers.URLField(required=False, allow_null=True)
-    apps_script_link = serializers.URLField(required=False, allow_null=True)
+    apps_script_link = serializers.URLField(
+        required=False,
+        allow_blank=True,
+        write_only=True
+    )
     group_chat_link = serializers.URLField(required=False, allow_null=True)
 
     def validate_academic_year(self, value):
@@ -97,6 +101,22 @@ class RegistrationSerializer(serializers.ModelSerializer):
             except Exception:
                 raise serializers.ValidationError("URL group chat link tidak valid.")
         return value
+
+    def get_fields(self):
+        fields = super().get_fields()
+
+        request = self.context.get('request')
+
+        # Spreadsheet embed hanya tersedia untuk admin aktif
+        if not (
+            request
+            and request.user.is_authenticated
+            and request.user.is_active
+            and request.user.role == 'admin'
+        ):
+            fields.pop('spreadsheet_embed', None)
+
+        return fields
 
     class Meta:
         model = Registration

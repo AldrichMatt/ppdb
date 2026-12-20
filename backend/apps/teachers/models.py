@@ -6,7 +6,7 @@ class Teachers(models.Model):
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=15, blank=True, null=True)
     position = models.CharField(max_length=100)
-    image = models.ImageField(upload_to='teacher_images/', blank=True, null=True)
+    image = models.ImageField(upload_to='teacher/images/', blank=True, null=True)
     order = models.PositiveIntegerField(default=0, null=False, blank=False)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

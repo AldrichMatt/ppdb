@@ -31,15 +31,17 @@ class IsAdminOrReadOnly(BasePermission):
     def has_permission(self, request, view):
         user = request.user
 
-        if not user or not user.is_authenticated:
-            return False
-
-        if not user.is_active:
-            return False
-
-        # Admin dan utama boleh melakukan GET, HEAD, OPTIONS
+        # Pengunjung boleh membaca data
         if request.method in SAFE_METHODS:
-            return True
+            if not user or not user.is_authenticated:
+                return True
 
-        # Hanya admin boleh melakukan perubahan data
-        return user.role == 'admin'
+            return user.is_active
+
+        # Perubahan hanya boleh dilakukan admin aktif
+        return (
+            user
+            and user.is_authenticated
+            and user.is_active
+            and user.role == 'admin'
+        )

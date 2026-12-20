@@ -8,8 +8,8 @@ class SchoolProfile(models.Model):
     mission = models.JSONField()
     welcome_message = models.TextField() #sambutan/kata pengantar untuk pengunjung website
     headmaster_name = models.CharField(max_length=100)
-    headmaster_image = models.ImageField(upload_to='headmaster_images/', blank=True, null=True)
-    banner_image = models.ImageField(upload_to='school_banners/', blank=True, null=True)
+    headmaster_image = models.ImageField(upload_to='school_profile/images/', blank=True, null=True)
+    banner_image = models.ImageField(upload_to='school_profile/images/', blank=True, null=True)
     address = models.TextField()
     phone_number = models.CharField(max_length=20)
     email = models.EmailField()

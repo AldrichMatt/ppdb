@@ -9,7 +9,7 @@ class Program(models.Model):
             ('ekstrakurikuler', 'Ekstrakurikuler')
         ], default='program')
     description = models.TextField()
-    image = models.ImageField(upload_to='program_images/', blank=True, null=True)
+    image = models.ImageField(upload_to='program/images/', blank=True, null=True)
     order = models.PositiveIntegerField(default=0, null=False, blank=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

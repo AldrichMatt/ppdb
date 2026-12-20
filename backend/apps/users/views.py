@@ -73,7 +73,7 @@ class AdminUserViewSet(ModelViewSet):
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdmin]
 
 class CurrentUserView(APIView):
     permission_classes = [IsAdmin]
